@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LongCat · Token Plan 交互 Demo</title>
+<style>
+:root{
+  --brand:#21B442; --brand-2:#1AA33C; --brand-ink:#0B7A2A; --brand-soft:#EAF9EE; --brand-line:#BFEBCB;
+  --ink:#101E19; --body:#3D4A44; --muted:#71807A; --faint:#8B9891; --line:#E4EAE6; --softline:#EEF3F0;
+  --bg:#F6F8F7; --panel:#FFFFFF; --dark:#07251C; --amber:#B45309; --red:#B42318;
+  --radius:14px; --shadow:0 18px 40px -28px rgba(7,37,28,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--body);font:14px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Hiragino Sans GB","Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--brand-ink);text-decoration:none}
+svg{display:block}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ================= top bar ================= */
+.topbar{position:sticky;top:0;z-index:50;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand .cat{width:32px;height:23px;flex:0 0 32px}
+.brand b{font-size:14px;letter-spacing:.1px;color:var(--ink);font-weight:700;white-space:nowrap}
+.brand .sep{width:1px;height:15px;background:var(--line);margin:0 2px}
+.brand .sub{font-size:13px;color:var(--body);white-space:nowrap}
+.topright{display:flex;align-items:center;gap:18px;font-size:12.5px;color:#5B6962}
+.toplink{display:flex;align-items:center;gap:5px;color:inherit;padding:6px 0;font-size:12.5px;white-space:nowrap}
+.toplink .ico{width:14px;height:14px}
+.toplink:hover{color:var(--ink)}
+.topsep{width:1px;height:16px;background:var(--line)}
+.avatar-wrap{position:relative}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,#C9E8D2,#5FBF7A);border:1.5px solid var(--brand);position:relative;overflow:hidden}
+.avatar:after{content:"";position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.72)}
+.mobile-menu{display:none;width:34px;height:34px;border-radius:8px;align-items:center;justify-content:center;color:#41504A;border:1px solid var(--line);background:#fff}
+.mobile-menu:hover{background:#F5F8F6}
+
+/* account popover */
+.popover{position:absolute;right:0;top:40px;width:228px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 50px -26px rgba(7,37,28,.45);padding:10px;z-index:60}
+.pop-head{display:flex;align-items:center;gap:9px;padding:5px 7px 10px;border-bottom:1px solid var(--softline);margin-bottom:6px}
+.pop-head .avatar{width:34px;height:34px}
+.pop-head b{display:block;font-size:12.5px;color:var(--ink)}
+.pop-head span{display:block;font-size:10.5px;color:var(--faint);margin-top:1px}
+.popover button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px;border-radius:7px;font-size:12px;color:#41504A;text-align:left}
+.popover button:hover{background:#F5F8F6}
+.popover .ico{width:14px;height:14px}
+.popover hr{border:0;border-top:1px solid var(--softline);margin:6px 0}
+
+/* ================= shell / sidebar ================= */
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:calc(100vh - 58px)}
+.sidebar{background:#FAFCFB;border-right:1px solid var(--line);padding:14px 12px 26px;display:flex;flex-direction:column;position:sticky;top:58px;height:calc(100vh - 58px);overflow:auto;z-index:35}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;color:#41504A;font-size:12.5px;width:100%;text-align:left;position:relative;line-height:1.4}
+.nav-item:hover{background:#F1F6F3}
+.nav-item.active{background:var(--brand-soft);color:var(--brand-ink);font-weight:600}
+.nav-item .ico{width:16px;height:16px}
+.nav-new{font-size:8.5px;letter-spacing:.04em;background:#DCF7E2;color:var(--brand-ink);border-radius:4px;padding:1px 4px;font-weight:700;margin-left:auto}
+.nav-chev{margin-left:auto;transition:transform .2s;width:14px;height:14px;color:#9AA8A2}
+.nav-item.open .nav-chev{transform:rotate(180deg)}
+.nav-sub{display:flex;flex-direction:column;gap:1px;padding:2px 0 7px 25px}
+.nav-sub button{padding:7px 9px;border-radius:8px;font-size:12px;color:#5B6962;text-align:left}
+.nav-sub button:hover{background:#F1F6F3}
+.nav-sub button.active{background:var(--brand-soft);color:var(--brand-ink);font-weight:600}
+.nav-section{margin:13px 10px 5px;padding-top:12px;border-top:1px solid var(--line);font-size:9.5px;letter-spacing:.14em;color:#9AA8A2;font-weight:700}
+.side-foot{margin-top:auto;padding:16px 8px 0;font-size:10.5px;color:#9AA8A2}
+.sidebar-scrim{display:none}
+
+/* ================= main ================= */
+.main{min-width:0;padding:26px 34px 76px;background:#fff}
+.inner{max-width:1160px;margin:0 auto}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.page-head h1{margin:0 0 3px;font-size:24px;line-height:1.25;letter-spacing:-.02em;color:var(--ink);font-weight:720}
+.page-head p{margin:0;font-size:12.5px;color:var(--faint)}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* hint */
+.hint{display:flex;align-items:center;gap:9px;background:var(--brand-soft);border:1px solid var(--brand-line);color:#24503A;border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:15px;line-height:1.55}
+.hint .ico{width:15px;height:15px;color:var(--brand);flex:0 0 15px}
+.hint b{color:#123D28}
+.hint button{margin-left:auto;color:#5B6962;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:0 0 22px}
+.hint button:hover{background:rgba(33,180,66,.12)}
+.hint button .ico{width:14px;height:14px}
+
+/* tabs */
+.tp-entry{display:flex;align-items:center;gap:14px;background:linear-gradient(100deg,#F3FCF6,#fff 55%,#F8FCFA);border:1px solid var(--brand-line);border-radius:14px;padding:14px 16px;margin:2px 0 14px;overflow:hidden}
+.tp-entry-icon{width:40px;height:40px;border-radius:11px;background:#fff;border:1px solid var(--brand-line);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 40px}
+.tp-entry-copy{min-width:0;flex:1}
+.tp-entry-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink);flex-wrap:wrap}
+.tp-entry-copy p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+.tp-entry-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tp-entry-meta span{font-size:10px;color:var(--brand-ink);background:#fff;border:1px solid var(--brand-line);border-radius:999px;padding:2px 7px}
+.tp-entry .btn{flex:0 0 auto}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:4px 0 18px}
+.tab{display:flex;align-items:center;gap:10px;padding:8px 16px 11px;border-bottom:2px solid transparent;color:#5B6962;position:relative;text-align:left}
+.tab .tab-ico{width:30px;height:30px;border-radius:8px;background:#F1F5F2;display:flex;align-items:center;justify-content:center;color:#6B7A73;flex:0 0 30px}
+.tab .tab-ico .ico{width:16px;height:16px}
+.tab b{display:block;font-size:12.5px;line-height:1.3;color:var(--ink);font-weight:600;white-space:nowrap}
+.tab small{display:block;font-size:10.5px;color:var(--faint);line-height:1.4;margin-top:1px;white-space:nowrap}
+.tab.active{border-color:var(--brand)}
+.tab.active .tab-ico{background:var(--brand-soft);color:var(--brand)}
+.tab.active b{color:var(--brand-ink)}
+.tab:hover .tab-ico{color:var(--brand-ink)}
+
+/* status strip */
+.lang-switch{display:flex;background:#F2F6F3;border:1px solid var(--line);border-radius:8px;padding:2px;gap:1px}
+.lang-switch button{padding:4px 8px;border-radius:6px;font-size:10.5px;color:#5B6962}
+.lang-switch button.on{background:#fff;color:var(--brand-ink);font-weight:600;box-shadow:0 1px 3px rgba(7,37,28,.1)}
+.team-version{position:relative;display:inline-flex}
+.team-version:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#0B2B21;color:#fff;font-size:10px;line-height:1.2;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:20;box-shadow:0 8px 20px -10px rgba(7,37,28,.55)}
+.team-version:hover::before{content:"";position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#0B2B21;z-index:20}
+.status-strip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 13px;font-size:12px;margin-bottom:14px;color:#5B6962}
+.status-strip .dot{width:7px;height:7px;border-radius:50%;background:var(--brand);display:inline-block;box-shadow:0 0 0 3px rgba(33,180,66,.14)}
+.status-strip b{color:var(--ink);font-weight:600}
+.status-strip .link{margin-left:auto;color:var(--brand-ink);font-weight:600;font-size:12px;display:flex;align-items:center;gap:3px}
+.status-strip .link .ico{width:12px;height:12px}
+
+/* banner */
+.banner{display:flex;align-items:flex-start;gap:10px;border-radius:11px;padding:11px 14px;font-size:12px;margin-bottom:14px;line-height:1.65}
+.banner .ico{width:16px;height:16px;flex:0 0 16px;margin-top:1px}
+.banner.warn{background:#FFF8EC;border:1px solid #F3DFB6;color:#7A4D0A}
+.banner.danger{background:#FFF1ED;border:1px solid #F6D3C8;color:#8A2F12}
+.banner .b-actions{margin-left:auto;display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.banner .b-actions .btn{padding:5px 10px;font-size:11px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;font-size:12.5px;font-weight:600;line-height:1.2;transition:background .15s,border-color .15s,color .15s,transform .1s;white-space:nowrap}
+.btn .ico{width:14px;height:14px}
+.btn:hover{background:#F7FAF8;border-color:#D8E2DC}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-2);border-color:var(--brand-2)}
+.btn.ghost{background:#F7FBF8;border-color:#CFE3D6;color:var(--brand-ink)}
+.btn.ghost:hover{background:#EFF9F2}
+.btn.danger{color:#B42318;border-color:#F3D4CE;background:#FFF8F6}
+.btn.sm{padding:6px 10px;font-size:11.5px;border-radius:8px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.link-btn{color:var(--brand-ink);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:3px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:18px;background:
+  radial-gradient(620px 300px at 86% 4%,rgba(70,220,120,.4),transparent 62%),
+  radial-gradient(420px 280px at 22% 120%,rgba(10,80,55,.9),transparent 72%),
+  linear-gradient(120deg,#06251C,#0A3A2A 55%,#0D4D35);
+  color:#fff;padding:28px 32px;display:grid;grid-template-columns:1.35fr .65fr;gap:22px;align-items:center;min-height:256px}
+.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:34px 34px;opacity:.32;mask-image:radial-gradient(80% 80% at 70% 50%,#000,transparent);pointer-events:none}
+.hero-copy{position:relative;z-index:1;min-width:0}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#9DF0B2;border:1px solid rgba(157,240,178,.35);border-radius:999px;padding:3px 9px;margin-bottom:11px}
+.hero h2{margin:0 0 10px;font-size:clamp(25px,3vw,34px);line-height:1.22;letter-spacing:-.02em;color:#fff;font-weight:720}
+.hero p{margin:0;font-size:12.5px;line-height:1.75;color:#C6DFD2;max-width:540px}
+.hero .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.hero .chip{font-size:10.5px;color:#DFF4E6;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);border-radius:999px;padding:4px 9px}
+.hero-side{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-width:0}
+.ring{--p:0;width:174px;height:174px;border-radius:50%;background:conic-gradient(var(--brand) calc(var(--p)*1%),rgba(255,255,255,.13) 0);display:flex;align-items:center;justify-content:center;position:relative;transition:--p .7s}
+.ring:before{content:"";position:absolute;inset:13px;border-radius:50%;background:#08291F;border:1px solid rgba(157,240,178,.15)}
+.ring-in{position:relative;z-index:1;text-align:center}
+.ring-in b{display:block;font-size:25px;line-height:1.1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.ring-in span{display:block;font-size:9.5px;color:#A9D8B8;margin-top:3px;letter-spacing:.02em}
+.ring-badge{position:absolute;right:-4px;bottom:2px;background:rgba(6,37,28,.84);border:1px solid rgba(157,240,178,.3);border-radius:999px;padding:4px 8px;font-size:9px;color:#BDF3C8;white-space:nowrap}
+
+/* toolbar / segmented */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:17px 0 11px;flex-wrap:wrap}
+.version-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px}
+.plan-version{display:inline-flex;background:#F2F6F3;border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+.plan-version button{padding:8px 20px;border-radius:9px;font-size:13px;color:#5D6B64;cursor:pointer;display:flex;align-items:center}
+.plan-version button.on{background:#fff;color:var(--brand-ink);font-weight:650;box-shadow:0 1px 3px rgba(7,37,28,.12)}
+.plan-version button:disabled{color:#B3BDB8;cursor:not-allowed;opacity:.9;background:transparent;pointer-events:none}
+
+
+.seg{display:inline-flex;background:#F2F6F3;border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:7px;font-size:12px;color:#5D6B64;display:flex;align-items:center;gap:5px}
+.seg button.on{background:#fff;color:var(--brand-ink);font-weight:650;box-shadow:0 1px 3px rgba(7,37,28,.12)}
+.seg em{font-style:normal;font-size:9px;background:var(--brand-soft);color:var(--brand-ink);border-radius:4px;padding:1px 4px;font-weight:650}
+.muted{color:var(--faint);font-size:11.5px}
+
+/* plans */
+.plan-carousel{position:relative;background:linear-gradient(115deg,#07251C 0%,#0B3B2A 55%,#0F4A35 100%);border-radius:16px;overflow:hidden;margin-top:2px}
+.pc-viewport{overflow:hidden}
+.pc-track{display:flex;transition:transform .36s ease}
+.pc-slide{flex:0 0 100%;min-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:24px;min-height:330px;padding:30px 58px 44px;color:#fff}
+.pc-copy{flex:1;min-width:0;max-width:660px}
+.pc-top{display:flex;align-items:center;gap:8px;font-size:10px;color:#A8C9B8;min-height:18px}
+.pc-badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:9.5px;font-weight:600;color:#CFF3D9;background:rgba(33,180,66,.16);border:1px solid rgba(191,235,203,.3)}
+.pc-slide h2{margin:7px 0 0;font-size:32px;line-height:1.15;letter-spacing:-.03em;color:#fff}
+.pc-slide h2 small{font-size:12px;font-weight:400;color:#A8C9B8;margin-left:6px;letter-spacing:0}
+.pc-slide p{margin:7px 0 0;font-size:11.5px;color:#B8D3C5;line-height:1.6}
+.pc-price{display:flex;align-items:baseline;gap:8px;margin-top:13px}
+.pc-price b{font-size:38px;line-height:1;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
+.pc-price span{font-size:10.5px;color:#A8C9B8}
+.pc-price s{font-size:11px;color:#7FA795}
+.pc-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pc-meta span{font-size:9.5px;color:#D7E9DF;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);border-radius:999px;padding:3px 8px}
+.pc-actions{display:flex;gap:8px;margin-top:17px}
+.btn.light{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#fff}
+.pc-visual{flex:0 0 230px;text-align:right;padding-right:6px}
+.pc-visual b{display:block;font-size:50px;line-height:1;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}
+.pc-visual span{display:block;font-size:10px;color:#A8C9B8;margin-top:5px}
+.pc-visual em{display:inline-block;margin-top:12px;font-style:normal;font-size:9.5px;color:#CFF3D9;border:1px solid rgba(191,235,203,.3);background:rgba(33,180,66,.12);border-radius:999px;padding:3px 8px}
+.pc-arrow{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;z-index:3}
+.pc-arrow:hover{background:rgba(255,255,255,.2)}
+.pc-arrow.prev{left:13px}.pc-arrow.next{right:13px}
+.pc-arrow .ico{width:16px;height:16px}
+.pc-dots{position:absolute;left:0;right:0;bottom:13px;display:flex;justify-content:center;gap:6px;z-index:3}
+.pc-dots button{width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.3);transition:width .2s,background .2s}
+.pc-dots button.on{width:18px;background:#fff}
+.pc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--faint)}
+.pc-foot .link{display:inline-flex;align-items:center;gap:4px;color:var(--brand-ink);font-size:10.5px}
+.pc-foot .link .ico{width:12px;height:12px}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;min-height:330px;transition:box-shadow .2s,transform .2s,border-color .2s}
+.plan:hover{box-shadow:0 18px 36px -30px rgba(7,37,28,.45);transform:translateY(-2px)}
+.plan.pro{border-color:var(--brand);background:linear-gradient(180deg,#F4FCF6,#fff 60%);box-shadow:0 16px 34px -26px rgba(33,180,66,.55)}
+.plan .badge{position:absolute;top:-9px;left:18px;background:#0B2B21;color:#CFF3D9;font-size:9px;letter-spacing:.03em;border-radius:999px;padding:2px 9px;font-weight:600}
+.plan .name{display:flex;align-items:baseline;gap:6px;font-size:14px;font-weight:700;color:var(--ink)}
+.plan .name small{font-size:9.5px;color:#98A59F;font-weight:500;letter-spacing:.04em}
+.plan .desc{font-size:11px;color:#839088;margin:4px 0 12px;min-height:32px;line-height:1.5}
+.plan .credits{display:flex;align-items:baseline;gap:5px;line-height:1}
+.plan .credits b{font-size:24px;letter-spacing:-.03em;color:#0B2A1F;font-variant-numeric:tabular-nums}
+.plan .credits span{font-size:11px;color:var(--faint)}
+.plan .price{display:flex;align-items:baseline;gap:4px;margin:9px 0 2px}
+.plan .price b{font-size:18px;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.plan .price span{font-size:11px;color:var(--faint)}
+.plan .annual{font-size:10px;color:var(--brand-ink);min-height:15px;line-height:1.4}
+.plan .annual s{color:var(--faint)}
+.plan ul{list-style:none;margin:10px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
+.plan li{font-size:11.5px;color:#5C6A63;padding-left:12px;position:relative;line-height:1.5}
+.plan li:before{content:"";position:absolute;left:0;top:.55em;width:4px;height:4px;border-radius:50%;background:var(--brand);opacity:.8}
+.plan .btn{margin-top:auto;width:100%}
+
+/* enterprise / features / calc */
+.enterprise{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#FAFCFB;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:12px;flex-wrap:wrap}
+.enterprise b{display:block;font-size:12.5px;color:var(--ink)}
+.enterprise small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+.enterprise .right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.enterprise .right span{font-size:10.5px;color:var(--faint)}
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.feature{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.feature b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:3px}
+.feature p{font-size:11.5px;color:#7A8781;margin:0;line-height:1.6}
+.calc{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:12px}
+.calc h3{margin:0 0 3px;font-size:14px;color:var(--ink)}
+.calc p{margin:0 0 12px;font-size:11.5px;color:var(--faint);line-height:1.6}
+.calc-chips{display:flex;gap:7px;flex-wrap:wrap}
+.calc-chip{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:11.5px;color:#5B6962;background:#fff}
+.calc-chip.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink);font-weight:600}
+.calc-result{background:#F7FAF8;border:1px solid var(--softline);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center}
+.calc-result .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:700}
+.calc-result .big{display:flex;align-items:baseline;gap:5px;margin:4px 0 8px}
+.calc-result .big b{font-size:26px;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.calc-result .big span{font-size:11px;color:var(--faint)}
+.calc-result .rows{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:#5B6962}
+.calc-result .rows div{display:flex;justify-content:space-between;gap:12px}
+.calc-result .rows b{color:var(--brand-ink);font-weight:600}
+.faq{margin-top:14px;display:grid;gap:8px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.faq summary{cursor:pointer;list-style:none;padding:12px 0;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";color:var(--faint);font-weight:400;font-size:16px;line-height:1}
+.faq details[open] summary:after{content:"−"}
+.faq details p{margin:0 0 12px;font-size:12px;color:#5B6962;line-height:1.75}
+.rules{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.rules b{display:block;font-size:12px;color:var(--ink);margin-bottom:6px}
+.rules ol{margin:0;padding-left:18px;color:#7A8781;font-size:11.5px;line-height:1.9}
+
+/* panels / subscription */
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.panel-head h3{margin:0;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:7px}
+.panel-head p{margin:2px 0 0;font-size:11.5px;color:var(--faint);line-height:1.55}
+.panel-head .right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-top:13px;border-top:1px solid var(--softline)}
+.meta small{display:block;font-size:10.5px;color:var(--faint);margin-bottom:2px}
+.meta b{font-size:13px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.meta b span{font-size:10.5px;color:var(--faint);font-weight:400}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.community-btn{color:var(--brand-ink);border-color:var(--brand-line);background:#F6FCF8}
+.community-panel{margin-top:14px;border:1px solid var(--brand-line);background:linear-gradient(180deg,#F4FCF6,#fff);border-radius:12px;padding:14px}
+.community-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.community-head b{display:block;font-size:13px;color:var(--ink)}
+.community-head span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.community-close{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--faint);background:#fff;border:1px solid var(--softline);flex:0 0 28px}
+.qr-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.qr-card{background:#fff;border:1px solid var(--softline);border-radius:10px;padding:10px;text-align:center;min-width:0}
+.qr-card .qr{width:100%;max-width:140px;height:auto;aspect-ratio:1;margin:0 auto 8px;border-radius:8px;overflow:hidden;border:1px solid var(--softline);background:#fff}
+.qr-svg{width:100%;height:100%;display:block}
+.qr-card b{display:block;font-size:11.5px;color:var(--ink)}
+.qr-card span{display:block;font-size:9.5px;color:var(--faint);margin-top:2px}
+.community-note{font-size:9.5px;color:var(--faint);text-align:center;margin-top:10px}
+
+.bar{height:8px;background:#EEF3F0;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--brand),#6BDD84);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar.warn i{background:linear-gradient(90deg,#F59E0B,#FBBF24)}
+.bar.danger i{background:linear-gradient(90deg,#EF4444,#F87171)}
+.bar.sm{height:6px}
+.bar-meta{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:10.5px;color:var(--faint)}
+.bar-meta b{color:var(--ink);font-weight:600}
+.bar-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:13px;border-top:1px solid var(--softline);margin-top:13px}
+.bar-row small{display:block;font-size:10.5px;color:var(--faint);margin-bottom:2px}
+.bar-row b{display:block;font-size:13px;color:var(--ink);margin-bottom:5px;font-variant-numeric:tabular-nums}
+.bar-row b em{font-style:normal;font-size:10px;color:var(--faint);font-weight:400}
+.key-box{display:flex;align-items:center;gap:8px;background:#FAFCFB;border:1px solid var(--softline);border-radius:9px;padding:9px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#41504A}
+.key-box span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key-box .btn{padding:5px 9px;font-size:10.5px}
+.perks{display:flex;flex-direction:column;gap:7px;margin-top:16px;padding-top:14px;border-top:1px solid var(--softline);font-size:11px;color:#5B6962;line-height:1.5}
+.perks div{display:flex;align-items:center;gap:7px}
+.perks .ico{width:13px;height:13px;color:var(--brand)}
+.credit-balance{display:flex;align-items:baseline;gap:6px}
+.credit-balance b{font-size:26px;letter-spacing:-.02em;color:#0B2A1F;line-height:1;font-variant-numeric:tabular-nums}
+.credit-balance > span{font-size:11px;color:var(--faint)}
+.credit-balance .switch{margin-left:auto}
+.switch{width:34px;height:20px;border-radius:999px;background:#D9E2DD;position:relative;transition:background .2s;flex:0 0 34px;padding:0;border:0}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .2s}
+.switch.on{background:var(--brand)}
+.switch.on:after{left:16px}
+.switch:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.switch-line{display:flex;align-items:center;gap:8px;font-size:11px;color:#5B6962}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--brand-soft);border:1px solid var(--brand-line);color:var(--brand-ink)}
+.badge.off{background:#F2F6F3;border:1px solid var(--line);color:#6B7A73}
+.badge.warn{background:#FFF8EC;border:1px solid #F3DFB6;color:#8A5A12}
+.badge.danger{background:#FFF1ED;border:1px solid #F6D3C8;color:#8A2F12}
+
+/* usage */
+.quota-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.quota{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.quota .top{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--faint)}
+.quota b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.02em;color:var(--ink);margin:3px 0 8px;font-variant-numeric:tabular-nums}
+.quota .reset{font-size:10.5px;color:var(--faint);margin-top:6px}
+.chart-grid{display:grid;grid-template-columns:1.32fr .88fr;gap:12px;margin-top:12px}
+.chart{width:100%;height:auto;display:block;margin-top:2px}
+.chart-legend{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:9.5px;color:#A5B1AB;margin-top:4px}
+.chart-legend .key{display:flex;align-items:center;gap:5px}
+.chart-legend i{width:7px;height:7px;border-radius:2px;background:var(--brand);display:inline-block}
+.chart-legend .bar-key{background:#21B442;opacity:.4}
+.chart-legend .line-key{width:12px;height:2px;background:#0B7A2A;border-radius:2px}
+.chart-legend .legend-range{margin-left:auto;color:#A5B1AB;white-space:nowrap}
+.chart-legend{flex-wrap:wrap;row-gap:4px}
+.heat{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:8px}
+.heat i{aspect-ratio:1;border-radius:2px;background:#EAF3ED}
+.heat-labels{display:flex;justify-content:space-between;font-size:8.5px;color:#A5B1AB;margin-top:5px}
+.chart-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chart-wrap{position:relative;margin-top:2px}
+.chart-tip{position:absolute;left:0;top:0;transform:translate(-50%,-110%);background:#0B2B21;color:#fff;padding:6px 9px;border-radius:8px;font-size:10.5px;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap;z-index:6;box-shadow:0 8px 20px -10px rgba(7,37,28,.55)}
+.chart-tip.show{opacity:1}
+.chart-tip b{display:block;font-size:9.5px;color:#CFF3D9;font-weight:500}
+.chart-tip strong{display:block;font-size:12px;color:#fff;font-weight:600}
+.chart-hit{cursor:crosshair}
+.heat-legend{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:9px;color:var(--faint)}
+.heat-scale{display:flex;align-items:center;gap:2px}
+.heat-scale i{width:10px;height:10px;border-radius:2px;display:block}
+.heat-caption{margin-top:4px;font-size:9.5px;color:var(--muted)}
+
+.range{display:flex;gap:2px;background:#F2F6F3;border:1px solid var(--line);border-radius:8px;padding:2px}
+.range button{padding:4px 9px;border-radius:6px;font-size:10.5px;color:#5B6962}
+.range button.on{background:#fff;color:var(--brand-ink);font-weight:600;box-shadow:0 1px 3px rgba(7,37,28,.1)}
+.table-wrap{overflow:auto;border:1px solid var(--softline);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:620px}
+th{background:#F7FAF8;color:#7A8781;text-align:left;font-weight:600;font-size:10.5px;padding:8px 10px;border-bottom:1px solid var(--softline);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #F4F7F5;color:#41504A;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+td b{color:var(--ink)}
+.t-green{color:var(--brand-ink);font-weight:600}
+.num{text-align:right}
+.t-muted{color:var(--faint)}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.search{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:11px;color:var(--body);background:#fff;min-width:140px}
+.empty{background:#fff;border:1px dashed #D5E1DA;border-radius:14px;padding:48px 24px;text-align:center}
+.empty .e-ico{width:48px;height:48px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.empty .e-ico .ico{width:22px;height:22px}
+.empty b{display:block;font-size:14px;color:var(--ink);margin-bottom:5px}
+.empty p{font-size:12px;color:var(--faint);margin:0 0 14px}
+.search-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-row .search{flex:1 1 160px}
+
+/* feature list for packs / payg */
+.pack-banner{position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(110deg,#072A20,#0B4A34);color:#fff;padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;min-height:190px}
+.pack-banner h2{margin:0 0 8px;font-size:30px;letter-spacing:-.02em;color:#fff}
+.pack-banner h2 em{font-style:normal;color:#9DF0B2}
+.pack-banner p{margin:0;font-size:12px;color:#C6DFD2;line-height:1.7;max-width:520px}
+.pack-banner .price{display:flex;align-items:baseline;gap:6px;margin-top:14px}
+.pack-banner .price b{font-size:38px;color:#fff}
+.pack-banner .price span{font-size:13px;color:#9DBFAF;text-decoration:line-through}
+.pack-banner .btn{background:#fff;color:#0B7A2A;border-color:#fff}
+.pack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.pack-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.pack-card b{font-size:22px;color:var(--ink)}
+.pack-card small{display:block;font-size:11px;color:var(--faint);margin:2px 0 10px}
+.pack-card .p{font-size:18px;font-weight:700;color:var(--ink)}
+.pack-card .p span{font-size:11px;color:var(--faint);font-weight:400;text-decoration:line-through;margin-left:5px}
+.pack-card .btn{width:100%;margin-top:12px}
+.payg-table{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.payg-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;padding:12px 16px;border-bottom:1px solid var(--softline);font-size:12px}
+.payg-row:last-child{border-bottom:0}
+.payg-row.head{background:#F7FAF8;font-size:10.5px;color:#7A8781;font-weight:600}
+.payg-row b{color:var(--ink)}
+.payg-note{margin-top:10px;font-size:11px;color:var(--faint);line-height:1.7}
+
+/* ================= overlays ================= */
+.overlay{position:fixed;inset:0;z-index:90;display:flex;justify-content:flex-end}
+.scrim{position:absolute;inset:0;background:rgba(7,37,28,.42);animation:fade .2s ease}
+.drawer{position:relative;width:min(440px,100%);height:100%;background:#fff;box-shadow:-24px 0 60px rgba(7,37,28,.22);display:flex;flex-direction:column;animation:slide .28s cubic-bezier(.2,.8,.2,1);z-index:1}
+.drawer-head{padding:17px 20px;border-bottom:1px solid var(--softline);display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
+.drawer-head b{font-size:14px;color:var(--ink)}
+.drawer-head .x{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#8B9891}
+.drawer-head .x:hover{background:#F3F7F5;color:var(--ink)}
+.drawer-head .x .ico{width:16px;height:16px}
+.drawer-body{padding:20px;overflow:auto;flex:1}
+.drawer-foot{padding:15px 20px 18px;border-top:1px solid var(--softline);background:#fff;flex:0 0 auto}
+.plan-switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#F5FAF7;border:1px solid var(--softline);border-radius:10px;padding:9px 12px;margin-top:12px;font-size:12px;font-weight:600;color:var(--ink)}
+.plan-switch em{font-style:normal;font-size:9px;color:#fff;background:var(--dark);border-radius:5px;padding:1px 6px;margin-left:5px}
+.plan-switch .ico{width:14px;height:14px;color:var(--faint)}
+.order-plan{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.order-plan b{font-size:14px;color:var(--ink);display:block}
+.order-plan small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+.order-box{background:#FAFCFB;border:1px solid var(--softline);border-radius:10px;padding:12px 14px;margin:13px 0}
+.order-row{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;padding:3px 0}
+.order-row span{color:#7A8781}
+.order-row b{color:var(--ink);font-weight:600}
+.total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:15px 0 5px}
+.total span{font-size:11.5px;color:#7A8781}
+.total b{font-size:24px;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.total-note{font-size:10.5px;color:var(--faint);margin-bottom:14px;line-height:1.6}
+.pay-methods{display:flex;gap:8px;margin:12px 0}
+.pay-method{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:flex;align-items:center;gap:7px;font-size:11.5px;color:#5B6962;background:#fff}
+.pay-method.on{border-color:var(--brand);background:#F7FCF8;color:var(--brand-ink)}
+.pay-method .dot{width:13px;height:13px;border-radius:50%;border:1.5px solid #CFDAD4;display:inline-flex;align-items:center;justify-content:center;flex:0 0 13px}
+.pay-method.on .dot{border-color:var(--brand)}
+.pay-method.on .dot:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.agree{display:flex;align-items:flex-start;gap:7px;font-size:10.5px;color:#5B6962;line-height:1.6;margin:10px 0 2px}
+.agree button{color:var(--brand-ink);font-weight:600}
+.check{width:15px;height:15px;border-radius:4px;border:1.5px solid #CFDAD4;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 15px;margin-top:1px}
+.check.on{background:var(--brand);border-color:var(--brand)}
+.check.on:after{content:"";width:7px;height:4px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.drawer-note{text-align:center;font-size:9.5px;color:#A5B1AB;margin-top:8px}
+.success{text-align:center;padding:14px 4px 4px}
+.success .tick{width:52px;height:52px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.success .tick .ico{width:25px;height:25px;stroke-width:2.2}
+.success b{display:block;font-size:16px;color:var(--ink);line-height:1.4}
+.success p{font-size:11.5px;color:#7A8781;margin:6px 0 16px;line-height:1.6}
+.success .order-box{text-align:left}
+.success-actions{display:flex;gap:8px;margin-top:14px}
+.success-actions .btn{flex:1}
+.paying{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;text-align:center}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid #E4F3E8;border-top-color:var(--brand);animation:spin .8s linear infinite;margin-bottom:14px}
+.paying b{font-size:14px;color:var(--ink)}
+.paying p{font-size:11.5px;color:var(--faint);margin-top:4px}
+
+/* modal */
+.modal-wrap{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{position:relative;width:min(430px,100%);background:#fff;border-radius:16px;padding:22px;box-shadow:0 30px 70px -30px rgba(7,37,28,.5);animation:pop .2s ease;z-index:1;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 4px;font-size:16px;color:var(--ink)}
+.modal p{font-size:12px;color:#5B6962;line-height:1.7;margin:0 0 14px}
+.modal .x{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#8B9891}
+.modal .x:hover{background:#F3F7F5}
+.modal .x .ico{width:15px;height:15px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:11px;color:#7A8781}
+.field input{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12.5px;color:var(--ink);background:#fff;outline:none}
+.field input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(33,180,66,.12)}
+.loss-modal{width:min(420px,100%)}
+.loss-ico{width:38px;height:38px;border-radius:10px;background:#FEF3F2;color:#B42318;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.loss-modal h3{margin:0 0 6px}
+.loss-modal p b{color:#B42318}
+.loss-box{background:#FAFCFB;border:1px solid var(--softline);border-radius:10px;padding:10px 12px;margin:12px 0}
+.loss-box div{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;padding:3px 0}
+.loss-box span{color:var(--muted)}
+.loss-box b{color:var(--ink)}
+.loss-note{display:flex;flex-direction:column;gap:2px;background:#FEF3F2;border:1px solid #F5C6C2;border-radius:8px;padding:7px 9px;margin-top:7px;color:#912018;font-size:10.5px;line-height:1.55}
+.loss-note b{font-size:11px;font-weight:700;color:#B42318}
+.loss-note span{color:#912018}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-actions .btn{flex:1}
+.modal .small{font-size:10.5px;color:var(--faint);line-height:1.6;margin-top:10px}
+.modal-list{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.modal-list li{list-style:none;font-size:11.5px;color:#5B6962;padding-left:15px;position:relative;line-height:1.6}
+.modal-list li:before{content:"";position:absolute;left:0;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--brand);opacity:.7}
+.addon-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.addon-opt{border:1px solid var(--line);border-radius:9px;padding:10px 8px;text-align:center;background:#fff}
+.addon-opt.on{border-color:var(--brand);background:#F7FCF8}
+.addon-opt b{display:block;font-size:14px;color:var(--ink)}
+.addon-opt span{display:block;font-size:10px;color:var(--faint);margin-top:2px}
+
+/* toast */
+.toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:100%;padding:0 12px}
+.toast{background:#0B2B21;color:#DFF4E6;padding:9px 15px;border-radius:999px;font-size:12px;box-shadow:0 10px 30px -12px rgba(7,37,28,.5);animation:toastIn .2s ease;max-width:92vw;text-align:center}
+.toast.out{opacity:0;transform:translateY(6px);transition:.2s}
+
+/* demo panel */
+.demo{position:relative;display:flex;align-items:center;z-index:60}
+.demo-pill{display:flex;align-items:center;gap:6px;background:#0B2B21;color:#DFF4E6;border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:600;box-shadow:0 8px 20px -14px rgba(7,37,28,.55)}
+.demo-pill .dot{width:7px;height:7px;border-radius:50%;background:#6BDD84;box-shadow:0 0 0 4px rgba(107,221,132,.18);display:inline-block}
+.demo-panel{position:absolute;right:0;top:38px;width:236px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px -26px rgba(7,37,28,.5);padding:10px;z-index:70}
+.demo-title{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#9AA8A2;padding:4px 8px 6px;font-weight:700}
+.demo-sub{font-size:10.5px;color:#7A8781;padding:0 8px 6px}
+.demo-panel button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:7px 9px;border-radius:7px;font-size:11.5px;color:#41504A;line-height:1.3}
+.demo-panel button:hover{background:#F5F8F6}
+.demo-panel button.on{background:var(--brand-soft);color:var(--brand-ink);font-weight:600}
+.demo-panel hr{border:0;border-top:1px solid var(--softline);margin:6px 0}
+.demo-panel .ico{width:13px;height:13px}
+
+/* animations */
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slide{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ================= responsive ================= */
+@media (max-width:1360px){
+  .plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:1120px){
+  .features{grid-template-columns:repeat(2,1fr)}
+  .quota-grid{grid-template-columns:repeat(2,1fr)}
+  .bar-row{grid-template-columns:repeat(2,1fr)}
+  .shell{grid-template-columns:196px minmax(0,1fr)}
+  .main{padding:24px 24px 70px}
+  .plan .credits b{font-size:26px}
+}
+@media (max-width:920px){
+  .pc-slide{display:block;padding:24px 44px 42px;min-height:0}
+  .pc-visual{display:none}
+  .pc-slide h2{font-size:27px}
+  .pc-arrow{width:32px;height:32px}
+  .topnav-hide{display:none}
+  .shell{grid-template-columns:1fr}
+  .mobile-menu{display:flex}
+  .sidebar{position:fixed;left:0;top:58px;bottom:0;width:238px;height:auto;transform:translateX(-104%);transition:transform .24s ease;box-shadow:20px 0 50px -30px rgba(7,37,28,.5)}
+  .sidebar.open{transform:none}
+  .sidebar-scrim{display:block;position:fixed;inset:58px 0 0;background:rgba(7,37,28,.3);z-index:34;opacity:0;pointer-events:none;transition:opacity .2s}
+  .sidebar-scrim.open{opacity:1;pointer-events:auto}
+  .topbar .brand .sub{display:none}
+  .topbar .brand .sep{display:none}
+  .hero{grid-template-columns:1fr;padding:24px;min-height:0}
+  .hero-side{display:none}
+  .plans{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan{min-height:0}
+  .features{grid-template-columns:repeat(2,1fr)}
+  .calc{grid-template-columns:1fr}
+  .quota-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-grid{grid-template-columns:1fr}
+  .meta-grid{grid-template-columns:repeat(2,1fr)}
+  .bar-row{grid-template-columns:repeat(2,1fr)}
+  .pack-grid{grid-template-columns:1fr}
+  .tabs{overflow-x:auto}
+  .tab{flex:0 0 auto}
+  .page-head{align-items:flex-start;flex-direction:column}
+  .topright{gap:12px}
+}
+@media (max-width:600px){
+  .plans{grid-template-columns:1fr}
+  .pc-slide{padding:22px 18px 40px}
+  .pc-price b{font-size:32px}
+  .pc-arrow{top:auto;bottom:12px;transform:none;width:30px;height:30px}
+  .pc-arrow.prev{left:12px}.pc-arrow.next{right:12px}
+  .pc-dots{bottom:18px}
+  .tp-entry{flex-wrap:wrap;align-items:flex-start}
+  .tp-entry .btn{width:100%}
+  .features,.quota-grid,.bar-row{grid-template-columns:1fr}
+  .topbar{padding:0 14px}
+  .topright .toplink{display:none}
+  .topright .topsep{display:none}
+  .main{padding:18px 14px 80px}
+  .page-head h1{font-size:21px}
+  .hero h2{font-size:25px}
+  .tabs{gap:0}
+  .tab{padding:8px 10px 10px}
+  .tab .tab-ico{display:none}
+  .tab b{font-size:11.5px}
+  .tab small{font-size:9.5px}
+  .toolbar{align-items:flex-start;flex-direction:column}
+  .enterprise{align-items:flex-start;flex-direction:column}
+  .drawer{width:100%}
+  .demo-panel{width:210px}
+  .quota b{font-size:22px}
+}
+@media print{.demo,.toasts,.overlay{display:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 14.5h1.5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="12" rx="2"/><path d="M2.5 8.5h19M12 8.5V21M12 8.5C9 8.5 7 7.4 7 5.5A2.5 2.5 0 0 1 9.5 3C11.5 3 12 6 12 8.5ZM12 8.5C15 8.5 17 7.4 17 5.5A2.5 2.5 0 0 0 14.5 3C12.5 3 12 6 12 8.5Z"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 10.5V16M12 8h.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19.5h16"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.5-4 3.2-6 7-6s6.5 2 7 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20H6V3.5Z"/><path d="M14 3.5V8h4M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2v2h-2zM18.5 14.5h2v2h-2zM14.5 18.5h2v2h-2zM18.5 18.5h2v2h-2z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H9l-5 4v-14Z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 9a2.5 2.5 0 1 1 3.2 2.4c-.7.2-.7.8-.7 1.6M12 16.6h.01"/></symbol>
+    <symbol id="i-feedback" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M7 15h4"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <button class="mobile-menu" type="button" data-action="toggle-mobile" aria-label="打开导航">
+      <svg class="ico"><use href="#i-grid"/></svg>
+    </button>
+    <svg class="cat" viewBox="0 0 76 54" fill="none" aria-hidden="true"><path d="M8 46V21l15 8 15-13 15 13 15-8v25H8Z" stroke="#21B442" stroke-width="4" stroke-linejoin="round"/><path d="M28 35h2M46 35h2" stroke="#21B442" stroke-width="4" stroke-linecap="round"/></svg>
+    <b>LongCat</b><span class="sep"></span><span class="sub">API 开放平台</span>
+  </div>
+  <div class="topright">
+    <button class="toplink topnav-hide" type="button" data-action="toast" data-msg="演示环境：将跳转对话体验">
+      <svg class="ico"><use href="#i-chat"/></svg>对话体验
+    </button>
+    <button class="toplink topnav-hide" type="button" data-action="toast" data-msg="常见问题：套餐与额度规则见页面底部 FAQ">
+      <svg class="ico"><use href="#i-help"/></svg>常见问题
+    </button>
+    <button class="toplink topnav-hide" type="button" data-action="toast" data-msg="演示环境：反馈提交已记录">
+      <svg class="ico"><use href="#i-feedback"/></svg>反馈提交
+    </button>
+    <span class="topsep topnav-hide"></span>
+    <div class="lang-switch" id="langSwitch" data-no-i18n><button type="button" data-action="lang-zh" class="on">中</button><button type="button" data-action="lang-en">EN</button></div>
+    <div class="demo">
+      <button class="demo-pill" type="button" data-action="toggle-demo"><span class="dot"></span>演示</button>
+      <div class="demo-panel" id="demoPanel" hidden>
+        <div class="demo-title">演示状态</div>
+        <div class="demo-sub" id="demoSub">当前：Pro</div>
+        <button type="button" data-demo="pro">已订阅 · Pro</button>
+        <button type="button" data-demo="warning">额度告急 · 92%</button>
+        <button type="button" data-demo="exhausted">额度用尽</button>
+        <button type="button" data-demo="free">无订阅 · 首购价</button>
+        <button type="button" data-demo="unverified">未实名</button>
+        <button type="button" data-demo="guest">未登录</button>
+        <hr>
+        <button type="button" data-view="tokenplan">打开套餐订阅 <svg class="ico"><use href="#i-arrow"/></svg></button>
+        <button type="button" data-view="subscription">打开套餐管理 <svg class="ico"><use href="#i-arrow"/></svg></button>
+        <button type="button" data-view="usage">打开套餐用量 <svg class="ico"><use href="#i-arrow"/></svg></button>
+        <button type="button" data-action="reset">重置演示 <svg class="ico"><use href="#i-refresh"/></svg></button>
+      </div>
+    </div>
+    <div class="avatar-wrap">
+      <button class="avatar" type="button" data-action="account" aria-label="账户"></button>
+      <div id="accountPopover"></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav" id="navList"></nav>
+    <div class="side-foot">开放平台服务 · 隐私协议</div>
+  </aside>
+  <div class="sidebar-scrim" id="sidebarScrim" data-action="close-mobile"></div>
+  <main class="main"><div class="inner" id="main"></div></main>
+</div>
+
+<div id="overlayRoot"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================ data ============================ */
+  const YI = 1e8;
+  const TODAY = '2026-12-08';
+  const PLANS = [
+    { id:'lite-new', name:'Lite New', cn:'首次体验', credits:10*YI, price:9.9, first:8.8, five:0.25*YI, week:3*YI, rounds:200, desc:'轻量尝鲜 · 首购优惠' },
+    { id:'standard', name:'Standard', cn:'日常使用', credits:43*YI, price:39, first:34, five:1.1*YI, week:12.9*YI, rounds:800, desc:'日常稳定调用' },
+    { id:'pro', name:'Pro', cn:'高频使用', credits:92*YI, price:79, first:69, five:2.3*YI, week:27.6*YI, rounds:1800, desc:'高频 Coding 与 Agent' },
+    { id:'max', name:'Max', cn:'重度 Coding', credits:619*YI, price:499, first:439, five:15.5*YI, week:185.7*YI, rounds:12000, desc:'批量任务与长上下文' }
+  ];
+  const LOADS = [
+    { id:'light', label:'轻量问答', input:1000, cache:0, output:300 },
+    { id:'agent', label:'标准 Agent', input:20000, cache:12000, output:2000 },
+    { id:'long', label:'长上下文', input:100000, cache:60000, output:10000 }
+  ];
+
+  function initialRecords(){
+    return [
+      { date:'2026-11-27 10:24', item:'Token Plan Pro · 首购 88 折', credits:'+92 亿', amount:'¥69.00', method:'支付宝', id:'202611270001' }
+    ];
+  }
+
+  const state = {
+    view:'overview', tab:'tokenplan', planSlide:2,
+    loggedIn:true, verified:true,
+    planId:'pro', end:'2026-12-27', refresh:'2026-12-27',
+    used:28.5*YI, fivePct:42, weekPct:31, paid:69,
+    orderId:'202611270001', subKey:'sk-tp-••••••••••••8f2a',
+    records:initialRecords(),
+    overlay:null, demo:'pro', demoOpen:false,
+    range:'24h', calcLoad:'agent', hint:true,
+    accountOpen:false, mobileOpen:false, costOpen:true, communityOpen:false, lang:'zh'
+  };
+
+  const DEMO_NOW = '2026-12-08';
+  function daysLeft(){
+    if (!state.end) return 0;
+    const end = new Date(state.end + 'T23:59:59+08:00');
+    const now = new Date(DEMO_NOW + 'T10:00:00+08:00');
+    return Math.max(0, Math.ceil((end - now) / 86400000));
+  }
+  function planCredit(cur){
+    if (!cur) return 0;
+    return Math.round(cur.price * Math.min(1, daysLeft() / 30) * 100) / 100;
+  }
+  function round2(n){ return Math.round(n * 100) / 100; }
+
+  /* ============================ i18n ============================ */
+  const I18N = {"API 开放平台":"API Platform","对话体验":"Chat","常见问题":"Help","反馈提交":"Feedback","演示":"Demo","演示状态":"Demo states","当前：Pro · 92 亿":"Current: Pro · 9.2B","已订阅 · Pro":"Subscribed · Pro","额度告急 · 92%":"Low balance · 92%","额度用尽":"Out of credits","无订阅 · 首购价":"No plan · 12% off","未实名":"Unverified","未登录":"Signed out","打开套餐订阅":"Open plans","打开套餐管理":"Open manage","打开套餐用量":"Open usage","重置演示":"Reset demo","概览":"Overview","用量管理":"API usage","接口文档":"Docs","费用中心":"Billing","充值订阅":"Top up","套餐订阅":"Plans","账单明细":"Bills","退款管理":"Refunds","发票管理":"Invoices","活动与权益":"Benefits","商务合作":"Sales","个人订阅":"My plan","套餐管理":"Manage","套餐用量":"Usage","开放平台服务 · 隐私协议":"Open Platform · Privacy","账户":"Account","收起":"Close","关闭":"Close","群二维码":"Group QR","了解各产品的能力、定价与使用方式":"Products, pricing and usage","Token Plan":"Token Plan","4 档套餐，首购 88 折":"4 tiers · 12% off","Token 资源包":"Token Packs","数量有限，先到先得":"Limited stock","API 按量付费":"Pay-as-you-go","按量付费":"Usage-based","个人版":"Personal","团队版":"Team","敬请期待":"Coming soon","单次购买 · 30 天":"30-day pass","首购 88 折仅限首次购买 · 续订/切换按剩余价值抵扣":"12% off first order · Prorated on renew/switch","Token Plan · 个人版":"Token Plan · Personal","当前套餐":"Current plan","首次体验":"Starter","日常使用":"Everyday","高频使用":"High usage","重度 Coding":"Heavy coding","月费":"Monthly","立即订阅":"Subscribe","续订当前套餐":"Renew plan","首购":"First","credits / 30 天":"credits / 30d","4 档可选":"4 tiers","独立订阅 Key":"Dedicated key","5h + 周双窗口":"5h + weekly caps","夜间 0.8x":"0.8x at night","首购 88 折":"12% off","查看完整套餐说明":"Full details","首购 88 折 · 单次购买 30 天":"12% off · 30-day pass","首购 88 折 · 单次购买 30 天 · 独立订阅 Key · 额度耗尽不自动切换":"12% off · 30-day pass · Dedicated key · No auto fallback","档位说明":"Tiers","当前共 4 档：Lite New / Standard / Pro / Max，价格与 Credits 数量支持后台配置。":"4 tiers: Lite New / Standard / Pro / Max. Prices and credits are configurable.","Lite New / Standard / Pro / Max，Credits 从 10 亿到 619 亿。":"Lite New / Standard / Pro / Max, from 1B to 61.9B credits.","限制瞬时峰值并平滑消耗；5h 阈值保留交互，具体以评审为准。":"Caps peak usage and smooths spend; 5h threshold TBD.","00:00–08:00（UTC+8）Credits 消耗 8 折。":"0.8x credits, 00:00–08:00 (UTC+8).","轻量尝鲜 · 首购优惠":"Light start · 12% off","日常稳定调用":"Daily use","高频 Coding 与 Agent":"Coding & agents","批量任务与长上下文":"Batch & long context","轻量尝鲜 · 首购优惠 · 独立订阅 Key · 额度耗尽不自动切换":"Light start · 12% off · Dedicated key · No auto fallback","日常稳定调用 · 独立订阅 Key · 额度耗尽不自动切换":"Daily use · Dedicated key · No auto fallback","高频 Coding 与 Agent · 独立订阅 Key · 额度耗尽不自动切换":"Coding & agents · Dedicated key · No auto fallback","批量任务与长上下文 · 独立订阅 Key · 额度耗尽不自动切换":"Batch & long context · Dedicated key · No auto fallback","NEW · 首购 88 折":"NEW · 12% off","把 Token 成本，":"Turn token costs","变成可预期的月度预算":"into a predictable monthly budget","10 亿 credits 起，首购 88 折，单次购买 30 天。5 小时 + 每周双窗口，独立订阅 Key，额度耗尽不自动切换；夜间 00:00–08:00 消耗 0.8x。":"From 1B credits. 12% off first order. 30-day pass. 5h + weekly caps, no auto fallback. 0.8x at night.","剩余 credits":"Left","本月已用 31%":"31% used","估算你的用量":"Estimate usage","按典型调用结构折算 Credits，看看哪个档位更合适。":"Estimate credits from a typical call.","轻量问答":"Light Q&A","标准 Agent":"Standard agent","长上下文":"Long context","单次调用约":"Per call","计费公式：(输入 − 缓存命中) × 40 + 缓存命中 × 1 + 输出 × 400":"Credits = (input − cache) × 40 + cache × 1 + output × 400","¥1 = 1 亿 Credits":"¥1 = 100M credits","购买规则":"Purchase rules","4 个档位怎么选？":"Which tier fits?","Lite New 10 亿适合首次体验；Standard 43 亿适合日常稳定调用；Pro 92 亿适合高频 Coding / Agent；Max 619 亿适合重度任务与批量上下文。":"Lite New (1B) for first trials; Standard (4.3B) for daily use; Pro (9.2B) for coding/agents; Max (61.9B) for heavy workloads.","首购 88 折怎么用？":"How does 12% off work?","首次购买任一档位享 88 折：Lite New ¥8.8、Standard ¥34、Pro ¥69、Max ¥439。首购优惠仅限一次，续订与切换按剩余价值抵扣差额。":"12% off your first purchase: Lite New ¥8.8, Standard ¥34, Pro ¥69, Max ¥439. One-time only; renewals/switches use prorated credit.","续订/切换怎么算差价？":"How is the difference calculated?","按当前套餐剩余天数折算剩余价值，抵扣目标套餐金额：应付差额 = 目标套餐金额 − 当前套餐剩余价值，最低为 0。差额为 0 时剩余价值不退还。":"Unused value = remaining days ÷ 30 × current monthly price. Amount due = target price − unused value (min ¥0). Unused value is non-refundable.","Credits 怎么计算？":"How are credits calculated?","¥1 = 1 亿 Credits，按模型 API 价格折算。以 LongCat-2.6-Flash-Preview 为例：输入未命中 40 Credits/Token，缓存命中 1 Credit/Token，输出 400 Credits/Token。":"¥1 = 100M credits, priced by model. For LongCat-2.6-Flash-Preview: input miss 40, cache hit 1, output 400 credits/token.","5 小时和每周限额怎么配合？":"How do 5h and weekly caps work?","Demo 保留 5 小时 + 每周双窗口交互：5 小时限制瞬时峰值，周限额平滑消耗；具体阈值与是否保留以评审为准。夜间 00:00–08:00 消耗 0.8x。":"Demo keeps both caps: 5h limits bursts; weekly smooths usage. Final thresholds TBD. 0.8x at night.","额度用尽会怎样？":"What if credits run out?","Token Plan 使用独立订阅 Key，额度耗尽后请求会暂停，":"Token Plan uses a dedicated key. Requests pause at zero;","不会自动切换":"no auto fallback","到 Token Pack 或 PayGo 余额；可以续订或切换更高档位。":"to packs or PayGo. Renew or switch to a higher tier.","订阅 Key 和 PayGo Key 有什么区别？":"Subscription key vs PayGo key?","Token Plan 使用隔离的独立 Key；PayGo 和 Token Pack 可共用原 API Key。两类 Key 的额度和计费互不影响。":"Token Plan uses a dedicated key. PayGo and packs share your API key; quotas and billing are separate.","首购 88 折仅限首次购买，续订与切换按剩余价值抵扣差额。":"12% off first order only. Renewals/switches use prorated credit.","单次购买 30 天有效，到期后需手动续订；自动续费将在后续版本开放。":"30-day pass; renew manually. Auto-renew coming later.","订阅后不支持退费。":"Non-refundable.","Token Plan 使用独立订阅 Key，额度耗尽不会自动切换到 Token Pack / PayGo。":"Dedicated key; no auto fallback to packs or PayGo.","续订/切换按当前套餐剩余天数折算剩余价值，抵扣目标套餐金额；差额最低为 0，剩余价值不退还。":"Unused value is prorated by remaining days and applied to the target plan. Minimum due ¥0; unused value is non-refundable.","5 小时 + 每周双窗口（5h 阈值待评审）；夜间 00:00–08:00（UTC+8）Credits 消耗 0.8x。":"5h + weekly caps (5h threshold TBD). 0.8x credits at night (00:00–08:00 UTC+8).","5000万 新品尝鲜 Token 资源包":"50M Token Pack · New","每位用户仅限购买一次；Cache 命中免费，不计入资源包消耗；自购买之日起 3 个月内有效。":"One per user. Cache hits free. Valid 3 months.","登录后抢购":"Sign in to buy","资源包定价约为 API 折扣价的 1 折，叠加缓存命中，费用直降 90%+。":"Pack price ≈ 10% of API list; cache hits free.","5000万":"50M","5000 万":"50M","新品尝鲜":"New","新品尝鲜 · 限购 1 次":"New · Limit 1","抢购":"Buy","进阶特惠 · 3 个月有效":"Value · 3 months","深度使用 · 3 个月有效":"Heavy · 3 months","限时限量供应，先到先得。":"Limited stock.","¥9.9 新用户资源包每日 10:00 / 16:00 / 21:00 / 23:00 开放购买。":"¥9.9 pack opens daily at 10:00 / 16:00 / 21:00 / 23:00.","资源包自购买之日起 3 个月内有效。":"Valid for 3 months.","需完成实名认证方可购买。":"Verified users only.","资源包与 API 充值额度独立计算，优先消耗资源包，用尽后转按量。":"Packs are separate from API balance; use packs first.","按实际 Token 用量计费，充值余额长期有效，随用随扣。":"Pay per token. Balance never expires.","去充值":"Top up","LongCat-2.5 计费项":"LongCat-2.5 pricing","价格 / 百万 Tokens":"Price / 1M tokens","说明":"Notes","输入（未命中缓存）":"Input (cache miss)","按实际输入 Token":"Per input token","输入（命中缓存）":"Input (cache hit)","缓存命中折扣价":"Cache-hit price","输出":"Output","按生成输出 Token":"Per output token","余额长期有效":"Balance never expires","充值金额不过期，适合用量波动、按需调用的场景。":"No expiry; good for variable usage.","实时扣费":"Real-time billing","调用成功后实时扣减，用量管理可查看每一笔明细。":"Deducted per call; see details in API usage.","失败不计费":"No charge on failure","401 / 403 / 429 / 500 等失败响应不扣减余额。":"401 / 403 / 429 / 500 are not charged.","调用费用 = 输入（未命中）× ¥2/M + 输入（命中）× ¥0.04/M + 输出 × ¥8/M。失败请求（401 / 403 / 429 / 500）不计费。":"Cost = input miss × ¥2/M + cache hit × ¥0.04/M + output × ¥8/M. Failed requests are free.","查看当前订阅、订阅 Key 与消费记录":"Plan, key and billing","生效中":"Active","到期日":"Ends","/ 30 天":"/ 30d","本周期实付":"Paid","订单号":"Order","加入订阅会员支持群":"Member group","开发票":"Invoice","订阅后不支持退费":"Non-refundable","订阅 Key":"Subscription key","Token Plan 独立 Key，与 PayGo / Token Pack 隔离；额度耗尽不会自动切换":"Dedicated key, isolated from PayGo and packs. No auto fallback.","重置 Key":"Reset key","复制":"Copy","本月 Credits":"Monthly credits","5 小时限额":"5h cap","本周限额":"Weekly cap","夜间谷时":"Night rate","独立":"Dedicated","不自动切换 PayGo":"No PayGo fallback","消费记录":"Billing history","首购、续订与套餐切换":"Purchases, renewals & switches","近 30 天":"30 days","时间":"Time","项目":"Item","金额":"Amount","支付方式":"Payment","支付宝":"Alipay","微信支付":"WeChat Pay","订阅会员专属 · 用量提醒 / 活动 / 答疑":"Subscriber-only updates, events & support","微信扫码加入":"Scan on WeChat","微信社群":"WeChat","飞书扫码加入":"Scan on Feishu","飞书社群":"Feishu","扫码后请备注「LongCat + 套餐档位」":"Note: LongCat + your plan","还没有生效中的套餐":"No active plan","单次购买 30 天，首购 88 折；选择一个档位开始使用。":"30-day pass, 12% off first order. Pick a tier to start.","查看 Token Plan":"View Token Plan","Token Plan 的额度消耗与调用明细":"Credits and call details","导出":"Export","滚动 5 小时窗口":"Rolling 5h","滚动 7 天窗口":"Rolling 7d","UTC+8 · Credits 消耗 8 折":"UTC+8 · 0.8x credits","用量趋势":"Usage trend","近 24 小时 · 缓存命中率":"Last 24h · cache hit","今日":"Today","近 7 天":"7 days","credits 消耗":"Credits","趋势":"Trend","调用热力图":"Usage heatmap","近 7 天 · 每小时":"Last 7d · hourly","周一":"Mon","周三":"Wed","周五":"Fri","周日":"Sun","少":"Less","多":"More","颜色越深，使用越多":"Darker = more usage","调用明细":"Calls","近 24 小时 · 仅统计成功调用":"Last 24h · successful calls","按订阅 Key":"By key","模型":"Model","来源":"Source","输入":"Input","缓存读取":"Cache read","Credits = 输入未命中 × 40 + 缓存命中 × 1 + 输出 × 400；¥1 = 1 亿 Credits":"Credits = input miss × 40 + cache hit × 1 + output × 400; ¥1 = 100M credits","暂无套餐用量":"No usage yet","订阅 Token Plan 后，这里会显示周限额、月度 Credits 与调用明细。":"Subscribe to see caps, credits and calls.","查看 API 按量付费的调用与扣费":"Pay-as-you-go calls and charges","API 按量余额":"API balance","长期有效":"Never expires","本月调用":"Calls this month","较上月 +12.4%":"+12.4% MoM","次成功调用":"successful calls","输入 Token":"Input tokens","未命中缓存":"Cache miss","缓存命中 6,240 万":"Cache hit 62.4M","本月消费":"Spend this month","余额充值于 2026-12-02":"Topped up 2026-12-02","最近调用":"Recent calls","按量付费 · 仅统计成功调用":"Pay-as-you-go · successful calls","费用":"Cost","与 Token Plan 独立：":"Separate from Token Plan:","API 按量付费按实际调用扣减余额；Token Plan 使用独立订阅 Key，额度耗尽不自动切换，两者不混用。":"Pay-as-you-go deducts from balance. Token Plan uses a dedicated key; no auto fallback.","演示环境：导出账单":"Demo: export bill","演示环境：去充值":"Demo: top up","演示环境：账单明细":"Demo: billing","续订 Token Plan":"Renew Token Plan","升级 Token Plan":"Upgrade Token Plan","切换 Token Plan":"Switch Token Plan","订阅 Token Plan":"Subscribe","支付成功":"Payment successful","续订 30 天 · 剩余价值抵扣":"Renew 30 days · prorated","升级 · 剩余价值抵扣":"Upgrade · prorated","切换 · 剩余价值抵扣":"Switch · prorated","月度":"Monthly","有效期":"Term","30 天 · 新周期":"30 days · new cycle","生效时间":"Starts","支付成功后立即生效":"Immediately after payment","独立 Key · 不自动切换":"Dedicated · no fallback","首购价":"First price","目标套餐金额":"Target price","当前套餐剩余价值":"Unused credit","应付差额":"Amount due","应付金额":"Total","确认续订":"Renew","确认支付差额":"Pay difference","确认支付":"Pay","已阅读并同意《Token Plan 服务协议》，知悉单次购买 30 天、订阅后不支持退费。":"I agree to the Token Plan Terms. 30-day pass; non-refundable.","剩余价值按剩余天数折算抵扣":"Unused value prorated by days","支付后新周期 30 天立即生效":"New 30-day cycle starts immediately","剩余价值按剩余天数折算 · 新周期 30 天":"Unused value prorated · new 30-day cycle","更改套餐会造成价值损失":"Switch will lose value","更改套餐会造成":"Switching will lose","价值损失，确认更改吗？":"in value. Continue?","目标套餐月费":"Target monthly","差额":"Difference","剩余价值不退还":"Unused value is non-refundable","确认后按目标套餐新周期生效。":"A new target-plan cycle starts after confirmation.","取消":"Cancel","确认更改":"Confirm","本次切换将损失":"This switch loses","剩余价值，差额按 ¥0 计。":"in unused value; difference is ¥0.","已抵扣剩余价值":"Credit applied","实付":"Paid","查看套餐":"View plan","继续使用":"Continue","已升级至":"Upgraded to","已切换至":"Switched to","续订成功":"Renewed","订阅成功":"Subscribed","credits 已到账":"credits added","有效期至":"Valid until","新周期至":"New cycle until","到期后需手动续订":"renew manually after expiry","正在确认支付…":"Confirming payment…","请稍候，成功后额度会自动到账":"Credits will be added once confirmed.","登录 LongCat 开放平台":"Sign in to LongCat","登录后即可订阅 Token Plan、管理额度与发票。":"Sign in to subscribe, manage credits and invoices.","手机号":"Phone","登录 / 注册":"Sign in","演示环境：点击即登录，不会发送验证码。":"Demo: click to sign in. No code required.","完成实名认证后即可订阅。":"Verify your identity to subscribe.","购买 Token Plan 前需完成个人实名或企业认证，认证后还可开具发票。":"Verify as an individual or company to buy and request invoices.","去认证":"Verify","完成实名认证":"Verify identity","购买 Token Plan 前需完成实名认证。演示环境可直接模拟通过。":"Verification required. Demo can simulate it.","个人认证：真实姓名 + 证件号码":"Personal: legal name + ID","企业认证：企业信息 + 法人核验或对公打款":"Business: company info + verification","认证后即可购买套餐、开具发票":"Buy plans and request invoices after verification","稍后再说":"Later","模拟完成认证":"Simulate verification","当前：未登录":"Current: signed out","当前：无订阅":"Current: no plan","发票与账单":"Invoices","退出登录":"Sign out","啦啦啦23187":"LongCat user","登录后体验订阅":"Sign in to subscribe","演示环境：将跳转对话体验":"Demo: chat","常见问题：套餐与额度规则见页面底部 FAQ":"Help: see FAQ at the bottom","演示环境：反馈提交已记录":"Demo: feedback saved","演示环境：API Keys入口":"Demo: API Keys","演示环境：接口文档入口":"Demo: docs","演示环境：充值订阅入口":"Demo: top up","演示环境：退款管理":"Demo: refunds","演示环境：发票管理":"Demo: invoices","演示环境：活动与权益入口":"Demo: benefits","演示环境：商务合作入口":"Demo: sales","演示环境：资源包抢购需要登录":"Demo: sign in to buy packs","演示环境：资源包抢购":"Demo: buy pack","演示环境：按订阅 Key 筛选":"Demo: filter by key","演示环境：发票申请已记录":"Demo: invoice requested","已复制订阅 Key（演示）":"Subscription key copied (demo)","演示环境：已生成套餐用量 CSV":"Demo: usage CSV exported","已切换到":"Switched to","请先订阅套餐":"Subscribe first","请先勾选并同意服务协议":"Agree to the terms first","已登录，欢迎回来":"Signed in. Welcome back","实名认证完成":"Verification complete","单次购买":"30-day pass","到期":"Ends","剩余":"Left","额度告急":"Low balance","无订阅":"No plan","已订阅":"Subscribed","每周":"Weekly","约":"~","单次 30 天":"30-day pass","88 折":"12% off","与 PayGo / Token Pack 隔离，额度耗尽不自动切换。":"Separate from PayGo and packs; no auto fallback.","已用":"Used","共":"Total","当前：":"Current: ","目标差额":"Due","剩余价值":"unused value","打开导航":"Open menu","版本":"Version","上一档":"Previous","下一档":"Next","可交互 Demo：":"Interactive demo: ","从「概览」或「费用中心 → 套餐订阅」进入购买；支付后在「个人订阅」查看套餐管理与套餐用量。右上角「演示」切换状态。":"Buy in Overview or Billing → Plans. Manage your plan and usage in My plan. Use Demo (top right) to switch states.","5 小时":"5h","轮复杂任务":"tasks","续订":"Renew","升级":"Upgrade","团队版，敬请期待":"Team, coming soon","单次购买 30 天":"30-day pass"};
+  let I18N_KEYS = null;
+  function trZh(s){
+    if (!s || state.lang !== 'en' || !/[\u4e00-\u9fa5]/.test(s)) return s;
+    const trimmed = s.trim();
+    if (I18N[trimmed]) return s.replace(trimmed, I18N[trimmed]);
+    if (!I18N_KEYS) I18N_KEYS = Object.keys(I18N).sort((a, b) => b.length - a.length);
+    let o = s;
+    o = o.replace(/(\d{4}-\d{2}-\d{2}) 到期/g, 'Ends $1');
+    for (const k of I18N_KEYS) if (o.includes(k)) o = o.split(k).join(I18N[k]);
+    o = o.replace(/第 (\d+) 天 (\d+):00/g, 'Day $1, $2:00')
+      .replace(/([\d,]+(?:\.\d+)?)\s*亿/g, (m, n) => creditsShort(parseFloat(n.replace(/,/g,'')) * 1e8))
+      .replace(/([\d,]+(?:\.\d+)?)\s*万/g, (m, n) => creditsShort(parseFloat(n.replace(/,/g,'')) * 1e4))
+      .replace(/(\d+)\s*天/g, '$1 days')
+      .replace(/(\d+)\s*轮/g, '$1 tasks')
+      .replace(/(\d+)\s*次/g, '$1 calls')
+      .replace(/，/g, ', ').replace(/。/g, '.').replace(/：/g, ': ')
+      .replace(/、/g, ', ').replace(/（/g, ' (').replace(/）/g, ')')
+      .replace(/「/g, '"').replace(/」/g, '"').replace(/！/g, '!').replace(/？/g, '?');
+    return o;
+  }
+
+  function syncLangSwitch(){
+    document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('#langSwitch button').forEach(b => b.classList.toggle('on', b.dataset.action === 'lang-' + state.lang));
+  }
+
+  function applyLanguage(){
+    const en = state.lang === 'en';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node){
+        const p = node.parentElement;
+        if (!p || p.closest('script,style,#langSwitch,[data-no-i18n]')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(node => {
+      if (en) {
+        if (node.__zh == null) node.__zh = node.nodeValue;
+        node.nodeValue = trZh(node.__zh);
+      } else if (node.__zh != null) {
+        node.nodeValue = node.__zh;
+      }
+    });
+    document.querySelectorAll('[title],[aria-label],[placeholder],[data-tip],[data-msg]').forEach(el => {
+      if (el.closest('#langSwitch,[data-no-i18n]')) return;
+      if (!el.__i18nAttrs) el.__i18nAttrs = {};
+      ['title','aria-label','placeholder','data-tip','data-msg'].forEach(a => {
+        if (!el.hasAttribute(a)) return;
+        if (en) {
+          if (el.__i18nAttrs[a] == null) el.__i18nAttrs[a] = el.getAttribute(a);
+          el.setAttribute(a, trZh(el.__i18nAttrs[a]));
+        } else if (el.__i18nAttrs[a] != null) {
+          el.setAttribute(a, el.__i18nAttrs[a]);
+        }
+      });
+    });
+    syncLangSwitch();
+  }
+
+  /* ============================ utils ============================ */
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => Array.prototype.slice.call(r.querySelectorAll(s));
+  const fmt = n => Number(n).toLocaleString(state.lang === 'en' ? 'en-US' : 'zh-CN');
+  const money = n => '¥' + fmt(n);
+  const money2 = n => '¥' + Number(n).toLocaleString('zh-CN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const plan = () => PLANS.find(p => p.id === state.planId) || null;
+  const planById = id => PLANS.find(p => p.id === id) || null;
+
+  function trimNum(v){ return String(v).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1'); }
+  function creditsShort(n){
+    if (!n || n <= 0) return '0';
+    if (state.lang === 'en') {
+      const v = Math.abs(n);
+      if (v >= 1e9) return trimNum((v / 1e9).toFixed(2)) + 'B';
+      if (v >= 1e6) return trimNum((v / 1e6).toFixed(1)) + 'M';
+      if (v >= 1e3) return trimNum((v / 1e3).toFixed(1)) + 'K';
+      return String(Math.round(v));
+    }
+    if (n >= YI) {
+      const v = Math.round((n / YI) * 10) / 10;
+      return String(v).replace(/\.0$/, '') + ' 亿';
+    }
+    return fmt(Math.round(n / 1e4)) + ' 万';
+  }
+  function pctOf(n, d){ return Math.min(100, Math.max(0, Math.round(n / d * 100))); }
+  function discountText(v){ return v === 0.9 ? '9 折' : v === 0.85 ? '8.5 折' : '8 折'; }
+  function methodText(m){ return m === 'wechat' ? '微信支付' : '支付宝'; }
+  function ago(days){
+    const d = new Date('2026-12-08T10:00:00+08:00');
+    d.setDate(d.getDate() - days);
+    return `${d.getMonth()+1}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function addDays(dateStr, days){
+    const d = new Date(dateStr + 'T00:00:00+08:00');
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  /* ============================ toast ============================ */
+  function toast(msg){
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = state.lang === 'en' ? trZh(msg) : msg;
+    $('#toasts').appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, 2600);
+  }
+
+  /* ============================ nav ============================ */
+  function navHTML(){
+    const apiItems = [
+      { id:'overview', label:'概览', icon:'grid', view:'overview', isNew:true },
+      { id:'apiusage', label:'用量管理', icon:'chart', view:'apiusage' },
+      { id:'keys', label:'API Keys', icon:'key' },
+      { id:'docs', label:'接口文档', icon:'book' },
+      { id:'cost', label:'费用中心', icon:'wallet', cost:true, isNew:true },
+      { id:'gift', label:'活动与权益', icon:'gift' },
+      { id:'brief', label:'商务合作', icon:'brief' }
+    ];
+    const personalItems = [
+      { id:'subscription', label:'套餐管理', icon:'wallet', view:'subscription' },
+      { id:'usage', label:'套餐用量', icon:'chart', view:'usage' }
+    ];
+    const itemHTML = (item) => {
+      if (item.cost) {
+        return `<button class="nav-item ${state.costOpen?'open':''} ${state.view==='tokenplan'?'active':''}" type="button" data-action="toggle-cost">
+          <svg class="ico"><use href="#i-wallet"/></svg><span>${item.label}</span><span class="nav-new">NEW</span>
+          <svg class="ico nav-chev"><use href="#i-chev"/></svg>
+        </button>
+        ${state.costOpen ? `<div class="nav-sub">
+          <button type="button" data-action="toast" data-msg="演示环境：充值订阅入口">充值订阅</button>
+          <button type="button" data-view="tokenplan" class="${state.view==='tokenplan'?'active':''}">套餐订阅</button>
+          <button type="button" data-action="toast" data-msg="演示环境：账单明细">账单明细</button>
+          <button type="button" data-action="toast" data-msg="演示环境：退款管理">退款管理</button>
+          <button type="button" data-action="toast" data-msg="演示环境：发票管理">发票管理</button>
+        </div>` : ''}`;
+      }
+      const active = state.view === item.view;
+      const attrs = item.view
+        ? `data-view="${item.view}"`
+        : `data-action="toast" data-msg="演示环境：${item.label}入口"`;
+      return `<button class="nav-item ${active?'active':''}" type="button" ${attrs}>
+        <svg class="ico"><use href="#i-${item.icon}"/></svg><span>${item.label}</span>
+        ${item.isNew ? '<span class="nav-new">NEW</span>' : ''}
+      </button>`;
+    };
+    return apiItems.map(itemHTML).join('') + `<div class="nav-section">个人订阅</div>` + personalItems.map(itemHTML).join('');
+  }
+
+  /* ============================ page pieces ============================ */
+  function pageHead(title, sub, actions){
+    return `<div class="page-head"><div><h1>${title}</h1><p>${sub}</p></div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</div>`;
+  }
+  function hintHTML(){
+    return `<div class="hint">
+      <svg class="ico"><use href="#i-info"/></svg>
+      <div><b>可交互 Demo：</b>从「概览」或「费用中心 → 套餐订阅」进入购买；支付后在「个人订阅」查看套餐管理与套餐用量。右上角「演示」切换状态。</div>
+      <button type="button" data-action="close-hint" aria-label="关闭"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>`;
+  }
+  function tabsHTML(){
+    const tabs = [
+      { id:'tokenplan', label:'Token Plan', sub:'4 档套餐，首购 88 折', icon:'spark' },
+      { id:'packs', label:'Token 资源包', sub:'数量有限，先到先得', icon:'gift' },
+      { id:'payg', label:'API 按量付费', sub:'按量付费', icon:'card' }
+    ];
+    return `<div class="tabs">${tabs.map(t => `<button class="tab ${state.tab===t.id?'active':''}" type="button" data-tab="${t.id}">
+      <span class="tab-ico"><svg class="ico"><use href="#i-${t.icon}"/></svg></span>
+      <span><b>${t.label}</b><small>${t.sub}</small></span>
+    </button>`).join('')}</div>`;
+  }
+  function statusStrip(){
+    const p = plan();
+    if (!p || !state.loggedIn) return '';
+    const remain = Math.max(0, p.credits - state.used);
+    return `<div class="status-strip">
+      <span class="dot"></span>当前套餐 <b>${p.name}</b><span>·</span>剩余 <b>${creditsShort(remain)}</b><span>·</span>${state.end} 到期
+      <span class="badge ok">单次购买</span>
+      <button class="link" type="button" data-view="subscription">套餐管理 <svg class="ico"><use href="#i-arrow"/></svg></button>
+    </div>`;
+  }
+  function quotaBanner(){
+    const p = plan();
+    if (!p) return '';
+    const pct = pctOf(state.used, p.credits);
+    if (pct >= 100) {
+      return `<div class="banner danger">
+        <svg class="ico"><use href="#i-info"/></svg>
+        <div><b>本月 Credits 已用完。</b>Token Plan 请求将暂停，不会自动切换到 Token Pack / PayGo。请续订或切换更高档位。</div>
+        <div class="b-actions"><button class="btn sm primary" type="button" data-action="renew">续订</button><button class="btn sm ghost" type="button" data-view="tokenplan">切换套餐</button></div>
+      </div>`;
+    }
+    if (pct >= 80) {
+      return `<div class="banner warn">
+        <svg class="ico"><use href="#i-info"/></svg>
+        <div><b>Credits 即将用完。</b>本月已使用 ${pct}%，剩余 ${creditsShort(Math.max(0, p.credits - state.used))}。额度用尽后 Token Plan 请求将暂停，不会自动切换到 Token Pack / PayGo。</div>
+        <div class="b-actions"><button class="btn sm ghost" type="button" data-view="usage">套餐用量</button></div>
+      </div>`;
+    }
+    return '';
+  }
+
+  /* ============================ overview ============================ */
+  function overviewView(){
+    return `${pageHead('概览', '了解各产品的能力、定价与使用方式')}
+      ${tabsHTML()}
+      ${state.tab === 'tokenplan' ? planCarouselTab() : state.tab === 'packs' ? packsTab() : paygTab()}`;
+  }
+
+  function planCarouselTab(){
+    return `${versionSwitchHTML()}
+      ${toolbarHTML()}
+      ${verifiedBanner()}
+      ${quotaBanner()}
+      ${planCarousel()}
+      ${featuresHTML()}
+      <div class="pc-foot"><span>首购 88 折 · 单次购买 30 天 · 独立订阅 Key · 额度耗尽不自动切换</span><button class="link" type="button" data-view="tokenplan">查看完整套餐说明 <svg class="ico"><use href="#i-arrow"/></svg></button></div>`;
+  }
+
+  function planCarousel(){
+    const idx = Math.max(0, Math.min(PLANS.length - 1, state.planSlide || 0));
+    return `<div class="plan-carousel">
+      <div class="pc-viewport">
+        <div class="pc-track" style="transform:translateX(-${idx * 100}%)">${PLANS.map(planSlideHTML).join('')}</div>
+      </div>
+      <button class="pc-arrow prev" type="button" data-action="plan-prev" aria-label="上一档"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-arrow"/></svg></button>
+      <button class="pc-arrow next" type="button" data-action="plan-next" aria-label="下一档"><svg class="ico"><use href="#i-arrow"/></svg></button>
+      <div class="pc-dots">${PLANS.map((p, i) => `<button type="button" class="${i===idx?'on':''}" data-action="plan-dot" data-i="${i}" aria-label="${p.name}"></button>`).join('')}</div>
+    </div>`;
+  }
+
+  function planSlideHTML(p, i){
+    const current = state.planId === p.id;
+    const hasPlan = !!state.planId;
+    const price = hasPlan ? p.price : p.first;
+    const label = hasPlan ? '月费' : '首购';
+    const cta = current ? '续订当前套餐' : '立即订阅';
+    const badge = current ? '<span class="pc-badge">当前套餐</span>' : (!hasPlan ? '<span class="pc-badge">首购 88 折</span>' : '');
+    return `<article class="pc-slide">
+      <div class="pc-copy">
+        <div class="pc-top">${badge}<span>Token Plan · 个人版</span></div>
+        <h2>${p.name} <small>${p.cn}</small></h2>
+        <p>${p.desc} · 独立订阅 Key · 额度耗尽不自动切换</p>
+        <div class="pc-price"><b>¥${price}</b><span>${label}</span>${!hasPlan ? `<s>¥${p.price}</s>` : ''}</div>
+        <div class="pc-meta"><span>${creditsShort(p.credits)} Credits</span><span>5h ${creditsShort(p.five)}</span><span>每周 ${creditsShort(p.week)}</span><span>约 ${fmt(p.rounds)} 轮</span></div>
+        <div class="pc-actions">
+          <button class="btn primary" type="button" data-action="buy" data-plan="${p.id}">${cta}</button>
+          ${current ? `<button class="btn light" type="button" data-view="subscription">套餐管理</button>` : ''}
+        </div>
+      </div>
+      <div class="pc-visual"><b>${creditsShort(p.credits)}</b><span>credits / 30 天</span><em>${p.name} · 单次 30 天</em></div>
+    </article>`;
+  }
+
+  function verifiedBanner(){
+    if (!state.loggedIn || state.verified) return '';
+    return `<div class="banner warn">
+      <svg class="ico"><use href="#i-shield"/></svg>
+      <div><b>完成实名认证后即可订阅。</b>购买 Token Plan 前需完成个人实名或企业认证，认证后还可开具发票。</div>
+      <div class="b-actions"><button class="btn sm primary" type="button" data-action="verify">去认证</button></div>
+    </div>`;
+  }
+
+  function tokenPlanView(){
+    const p = plan();
+    const actions = p ? `<button class="btn sm ghost" type="button" data-view="usage">套餐用量</button>` : '';
+    return `${state.hint ? hintHTML() : ''}
+      ${pageHead('Token Plan', '首购 88 折 · 单次购买 30 天', actions)}
+      ${statusStrip()}
+      ${verifiedBanner()}
+      ${quotaBanner()}
+      ${heroHTML()}
+      ${versionSwitchHTML()}
+      ${toolbarHTML()}
+      ${plansHTML()}
+      ${enterpriseHTML()}
+      ${featuresHTML()}
+      ${calcHTML()}
+      ${faqHTML()}
+      ${rulesHTML()}`;
+  }
+
+  function heroHTML(){
+    const p = plan();
+    const pct = p ? pctOf(state.used, p.credits) : 0;
+    const remain = p ? Math.max(0, p.credits - state.used) : 0;
+    return `<section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">NEW · 首购 88 折</span>
+        <h2>把 Token 成本，<br>变成可预期的月度预算</h2>
+        <p>10 亿 credits 起，首购 88 折，单次购买 30 天。5 小时 + 每周双窗口，独立订阅 Key，额度耗尽不自动切换；夜间 00:00–08:00 消耗 0.8x。</p>
+        <div class="chips"><span class="chip">4 档可选</span><span class="chip">独立订阅 Key</span><span class="chip">5h + 周双窗口</span><span class="chip">夜间 0.8x</span></div>
+      </div>
+      <div class="hero-side">
+        <div class="ring" data-p="${pct}" style="--p:0">
+          <div class="ring-in"><b>${p ? creditsShort(remain) : '10–619 亿'}</b><span>${p ? '剩余 credits' : 'credits / 月'}</span></div>
+          <span class="ring-badge">${p ? '本月已用 ' + pct + '%' : '首购 88 折'}</span>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function toolbarHTML(){
+    return `<div class="toolbar">
+      <div class="seg"><button class="on" type="button">单次购买 · 30 天</button></div>
+      <span class="muted">首购 88 折仅限首次购买 · 续订/切换按剩余价值抵扣</span>
+    </div>`;
+  }
+
+  function versionSwitchHTML(){
+    return `<div class="version-row">
+      <div class="plan-version" role="group" aria-label="版本">
+        <button class="on" type="button" aria-pressed="true">个人版</button>
+        <span class="team-version" data-tip="敬请期待"><button type="button" disabled aria-label="团队版，敬请期待">团队版</button></span>
+      </div>
+    </div>`;
+  }
+
+  function plansHTML(){
+    return `<div class="plans">${PLANS.map(p => {
+      const current = state.planId === p.id;
+      const hasPlan = !!state.planId;
+      const mainPrice = hasPlan ? p.price : p.first;
+      const priceLabel = hasPlan ? '月费' : '首购';
+      const priceSub = hasPlan ? '&nbsp;' : `<s>¥${p.price}</s> 月费 · 88 折`;
+      let cls = 'btn primary', label = '立即订阅';
+      if (current) { cls = 'btn primary'; label = '续订当前套餐'; }
+      else if (state.planId) { cls = 'btn ghost'; label = '立即订阅'; }
+      const topBadge = current
+        ? '<span class="badge ok" style="position:absolute;top:-9px;left:16px">当前套餐</span>'
+        : p.id==='pro' ? '<span class="badge" style="position:absolute;top:-9px;left:16px;background:#0B2B21;color:#CFF3D9;border:0">推荐</span>' : '';
+      return `<article class="plan ${p.id==='pro'?'pro':''}">
+        ${topBadge}
+        <div class="name">${p.name} <small>${p.cn}</small></div>
+        <div class="desc">${p.desc}</div>
+        <div class="credits"><b>${creditsShort(p.credits)}</b><span>credits</span></div>
+        <div class="price"><b>¥${mainPrice}</b><span>${priceLabel}</span></div>
+        <div class="annual">${priceSub}</div>
+        <ul>
+          <li>5 小时 ${creditsShort(p.five)} · 每周 ${creditsShort(p.week)}</li>
+          <li>约 ${fmt(p.rounds)} 轮复杂任务</li>
+          <li>独立订阅 Key</li>
+        </ul>
+        <button class="${cls}" type="button" data-action="buy" data-plan="${p.id}">${label}</button>
+      </article>`;
+    }).join('')}</div>`;
+  }
+
+  function enterpriseHTML(){
+    return `<div class="enterprise">
+      <div><b>档位说明</b><small>当前共 4 档：Lite New / Standard / Pro / Max，价格与 Credits 数量支持后台配置。</small></div>
+      <div class="right"><span>首购 88 折</span><span>单次购买 30 天</span></div>
+    </div>`;
+  }
+
+  function featuresHTML(){
+    return `<div class="features">
+      <div class="feature"><b>4 档可选</b><p>Lite New / Standard / Pro / Max，Credits 从 10 亿到 619 亿。</p></div>
+      <div class="feature"><b>独立订阅 Key</b><p>与 PayGo / Token Pack 隔离，额度耗尽不自动切换。</p></div>
+      <div class="feature"><b>5h + 周双窗口</b><p>限制瞬时峰值并平滑消耗；5h 阈值保留交互，具体以评审为准。</p></div>
+      <div class="feature"><b>夜间 0.8x</b><p>00:00–08:00（UTC+8）Credits 消耗 8 折。</p></div>
+    </div>`;
+  }
+
+  function calcHTML(){
+    const load = LOADS.find(l => l.id === state.calcLoad) || LOADS[1];
+    const per = Math.max(0, (load.input - load.cache) * 40 + load.cache * 1 + load.output * 400);
+    return `<div class="calc">
+      <div>
+        <h3>估算你的用量</h3>
+        <p>按典型调用结构折算 Credits，看看哪个档位更合适。</p>
+        <div class="calc-chips">${LOADS.map(l => `<button class="calc-chip ${l.id===state.calcLoad?'on':''}" type="button" data-action="calc" data-load="${l.id}">${l.label}</button>`).join('')}</div>
+        <div class="muted" style="margin-top:12px">计费公式：(输入 − 缓存命中) × 40 + 缓存命中 × 1 + 输出 × 400<br>¥1 = 1 亿 Credits</div>
+      </div>
+      <div class="calc-result">
+        <div class="k">单次调用约</div>
+        <div class="big"><b>${fmt(per)}</b><span>credits</span></div>
+        <div class="rows">${PLANS.map(p => `<div><span>${p.name} ${creditsShort(p.credits)}</span><b>${per ? fmt(Math.floor(p.credits / per)) + ' 次' : '—'}</b></div>`).join('')}</div>
+      </div>
+    </div>`;
+  }
+
+  function faqHTML(){
+    return `<div class="faq">
+      <details><summary>4 个档位怎么选？</summary><p>Lite New 10 亿适合首次体验；Standard 43 亿适合日常稳定调用；Pro 92 亿适合高频 Coding / Agent；Max 619 亿适合重度任务与批量上下文。</p></details>
+      <details><summary>首购 88 折怎么用？</summary><p>首次购买任一档位享 88 折：Lite New ¥8.8、Standard ¥34、Pro ¥69、Max ¥439。首购优惠仅限一次，续订与切换按剩余价值抵扣差额。</p></details>
+      <details><summary>续订/切换怎么算差价？</summary><p>按当前套餐剩余天数折算剩余价值，抵扣目标套餐金额：应付差额 = 目标套餐金额 − 当前套餐剩余价值，最低为 0。差额为 0 时剩余价值不退还。</p></details>
+      <details><summary>Credits 怎么计算？</summary><p>¥1 = 1 亿 Credits，按模型 API 价格折算。以 LongCat-2.6-Flash-Preview 为例：输入未命中 40 Credits/Token，缓存命中 1 Credit/Token，输出 400 Credits/Token。</p></details>
+      <details><summary>5 小时和每周限额怎么配合？</summary><p>Demo 保留 5 小时 + 每周双窗口交互：5 小时限制瞬时峰值，周限额平滑消耗；具体阈值与是否保留以评审为准。夜间 00:00–08:00 消耗 0.8x。</p></details>
+      <details><summary>额度用尽会怎样？</summary><p>Token Plan 使用独立订阅 Key，额度耗尽后请求会暂停，<b>不会自动切换</b>到 Token Pack 或 PayGo 余额；可以续订或切换更高档位。</p></details>
+      <details><summary>订阅 Key 和 PayGo Key 有什么区别？</summary><p>Token Plan 使用隔离的独立 Key；PayGo 和 Token Pack 可共用原 API Key。两类 Key 的额度和计费互不影响。</p></details>
+    </div>`;
+  }
+
+  function rulesHTML(){
+    return `<div class="rules"><b>购买规则</b><ol>
+      <li>首购 88 折仅限首次购买，续订与切换按剩余价值抵扣差额。</li>
+      <li>单次购买 30 天有效，到期后需手动续订；自动续费将在后续版本开放。</li>
+      <li>订阅后不支持退费。</li>
+      <li>Token Plan 使用独立订阅 Key，额度耗尽不会自动切换到 Token Pack / PayGo。</li>
+      <li>续订/切换按当前套餐剩余天数折算剩余价值，抵扣目标套餐金额；差额最低为 0，剩余价值不退还。</li>
+      <li>5 小时 + 每周双窗口（5h 阈值待评审）；夜间 00:00–08:00（UTC+8）Credits 消耗 0.8x。</li>
+    </ol></div>`;
+  }
+
+  function packsTab(){
+    return `<div class="pack-banner">
+      <div>
+        <h2>5000万 <em>新品尝鲜</em> Token 资源包</h2>
+        <p>每位用户仅限购买一次；Cache 命中免费，不计入资源包消耗；自购买之日起 3 个月内有效。</p>
+        <div class="price"><b>¥9.90</b><span>¥99.00</span></div>
+        <button class="btn" type="button" data-action="toast" data-msg="演示环境：资源包抢购需要登录">登录后抢购</button>
+      </div>
+      <div class="muted" style="color:#9DBFAF;font-size:11px">资源包定价约为 API 折扣价的 1 折，叠加缓存命中，费用直降 90%+。</div>
+    </div>
+    <div class="pack-grid">
+      <div class="pack-card"><b>5000 万</b><small>新品尝鲜 · 限购 1 次</small><div class="p">¥9.90 <span>¥99.00</span></div><button class="btn sm" type="button" data-action="toast" data-msg="演示环境：资源包抢购">抢购</button></div>
+      <div class="pack-card"><b>5000 万</b><small>进阶特惠 · 3 个月有效</small><div class="p">¥29.90 <span>¥99.00</span></div><button class="btn sm" type="button" data-action="toast" data-msg="演示环境：资源包抢购">抢购</button></div>
+      <div class="pack-card"><b>10 亿</b><small>深度使用 · 3 个月有效</small><div class="p">¥399.00 <span>¥1,999.00</span></div><button class="btn sm" type="button" data-action="toast" data-msg="演示环境：资源包抢购">抢购</button></div>
+    </div>
+    ${packRulesHTML()}`;
+  }
+
+  function packRulesHTML(){
+    return `<div class="rules"><b>购买规则</b><ol>
+      <li>限时限量供应，先到先得。</li>
+      <li>¥9.9 新用户资源包每日 10:00 / 16:00 / 21:00 / 23:00 开放购买。</li>
+      <li>资源包自购买之日起 3 个月内有效。</li>
+      <li>需完成实名认证方可购买。</li>
+      <li>资源包与 API 充值额度独立计算，优先消耗资源包，用尽后转按量。</li>
+    </ol></div>`;
+  }
+
+  function paygTab(){
+    return `<div class="status-strip"><span class="dot"></span>按实际 Token 用量计费，充值余额长期有效，随用随扣。<button class="link" type="button" data-action="toast" data-msg="演示环境：去充值">去充值 <svg class="ico"><use href="#i-arrow"/></svg></button></div>
+    <div class="payg-table">
+      <div class="payg-row head"><span>LongCat-2.5 计费项</span><span>价格 / 百万 Tokens</span><span>说明</span></div>
+      <div class="payg-row"><b>输入（未命中缓存）</b><span>¥2.00</span><span class="muted">按实际输入 Token</span></div>
+      <div class="payg-row"><b>输入（命中缓存）</b><span>¥0.04</span><span class="muted">缓存命中折扣价</span></div>
+      <div class="payg-row"><b>输出</b><span>¥8.00</span><span class="muted">按生成输出 Token</span></div>
+    </div>
+    <div class="payg-note">调用费用 = 输入（未命中）× ¥2/M + 输入（命中）× ¥0.04/M + 输出 × ¥8/M。失败请求（401 / 403 / 429 / 500）不计费。</div>
+    <div class="features" style="margin-top:12px"><div class="feature"><b>余额长期有效</b><p>充值金额不过期，适合用量波动、按需调用的场景。</p></div><div class="feature"><b>实时扣费</b><p>调用成功后实时扣减，用量管理可查看每一笔明细。</p></div><div class="feature"><b>失败不计费</b><p>401 / 403 / 429 / 500 等失败响应不扣减余额。</p></div></div>`;
+  }
+
+  /* ============================ api usage ============================ */
+  function apiUsageView(){
+    const rows = [
+      { t:'14:32', i:18240, o:2140, c:11900, cost:'¥0.05' },
+      { t:'14:28', i:9120, o:1020, c:6400, cost:'¥0.03' },
+      { t:'14:05', i:24800, o:3260, c:18200, cost:'¥0.07' },
+      { t:'13:40', i:5600, o:860, c:2100, cost:'¥0.02' },
+      { t:'12:58', i:12400, o:1580, c:7800, cost:'¥0.04' }
+    ];
+    return `${pageHead('用量管理', '查看 API 按量付费的调用与扣费', `<button class="btn sm" type="button" data-action="toast" data-msg="演示环境：去充值">去充值</button>`)}
+      <div class="status-strip"><span class="dot"></span>API 按量余额 <b>¥126.40</b><span>·</span>长期有效<button class="link" type="button" data-action="toast" data-msg="演示环境：账单明细">账单明细 <svg class="ico"><use href="#i-arrow"/></svg></button></div>
+      <div class="quota-grid">
+        <div class="quota"><div class="top"><span>本月调用</span><span>较上月 +12.4%</span></div><b>128,460</b><div class="reset">次成功调用</div></div>
+        <div class="quota"><div class="top"><span>输入 Token</span><span>未命中缓存</span></div><b>1.82 亿</b><div class="reset">缓存命中 6,240 万</div></div>
+        <div class="quota"><div class="top"><span>本月消费</span><span>按量付费</span></div><b>¥126.40</b><div class="reset">余额充值于 2026-12-02</div></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-head"><div><h3>最近调用</h3><p>按量付费 · 仅统计成功调用</p></div><div class="tools"><button class="btn sm" type="button" data-action="toast" data-msg="演示环境：导出账单"><svg class="ico"><use href="#i-download"/></svg>导出</button></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>时间</th><th>模型</th><th class="num">输入</th><th class="num">输出</th><th class="num">缓存读取</th><th class="num">费用</th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td>${r.t}</td><td>LongCat-2.5</td><td class="num">${fmt(r.i)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.c)}</td><td class="num">${r.cost}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+      <div class="hint" style="margin-top:12px"><svg class="ico"><use href="#i-info"/></svg><div><b>与 Token Plan 独立：</b>API 按量付费按实际调用扣减余额；Token Plan 使用独立订阅 Key，额度耗尽不自动切换，两者不混用。</div></div>`;
+  }
+
+  /* ============================ subscription ============================ */
+  function qrSVG(seed){
+    const n = 25, cell = 5, pad = 10, total = n * cell + pad * 2;
+    let st = seed * 9301 + 49297;
+    const rnd = () => { st = (st * 9301 + 49297) % 233280; return st / 233280; };
+    const m = Array.from({length:n}, () => Array(n).fill(false));
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) m[r][c] = rnd() > .52;
+    const finder = (r, c) => {
+      for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) {
+        const rr = r + i, cc = c + j;
+        if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+        if (i < 0 || i > 6 || j < 0 || j > 6) { m[rr][cc] = false; continue; }
+        const edge = i === 0 || i === 6 || j === 0 || j === 6;
+        const core = i >= 2 && i <= 4 && j >= 2 && j <= 4;
+        m[rr][cc] = edge || core;
+      }
+    };
+    finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+    for (let i = 8; i < n - 8; i++) { m[6][i] = i % 2 === 0; m[i][6] = i % 2 === 0; }
+    for (let i = 9; i < 16; i++) for (let j = 9; j < 16; j++) m[i][j] = false;
+    let rects = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) rects += `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell}" height="${cell}"/>`;
+    const logo = cell * 5, lx = total / 2 - logo / 2;
+    return `<svg class="qr-svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="群二维码">
+      <rect width="${total}" height="${total}" fill="#fff"/>
+      <g fill="#0B2B21">${rects}</g>
+      <rect x="${lx - 2}" y="${lx - 2}" width="${logo + 4}" height="${logo + 4}" rx="4" fill="#fff"/>
+      <rect x="${lx}" y="${lx}" width="${logo}" height="${logo}" rx="3" fill="#0B7A2A"/>
+      <text x="${total / 2}" y="${total / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">LC</text>
+    </svg>`;
+  }
+
+  function communityPanel(){
+    return `<div class="community-panel">
+      <div class="community-head">
+        <div><b>加入订阅会员支持群</b><span>订阅会员专属 · 用量提醒 / 活动 / 答疑</span></div>
+        <button class="community-close" type="button" data-action="toggle-community" aria-label="收起"><svg class="ico"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="qr-grid">
+        <div class="qr-card"><div class="qr">${qrSVG(7)}</div><b>微信扫码加入</b><span>微信社群</span></div>
+        <div class="qr-card"><div class="qr">${qrSVG(13)}</div><b>飞书扫码加入</b><span>飞书社群</span></div>
+      </div>
+      <div class="community-note">扫码后请备注「LongCat + 套餐档位」</div>
+    </div>`;
+  }
+
+  function subscriptionView(){
+    const p = plan();
+    if (!p) {
+      return `${pageHead('套餐管理', '查看当前订阅、订阅 Key 与消费记录')}
+        <div class="empty"><div class="e-ico"><svg class="ico"><use href="#i-spark"/></svg></div><b>还没有生效中的套餐</b><p>单次购买 30 天，首购 88 折；选择一个档位开始使用。</p><button class="btn primary" type="button" data-view="tokenplan">查看 Token Plan</button></div>`;
+    }
+    const pct = pctOf(state.used, p.credits);
+    const weekLeft = Math.max(0, p.week * (1 - state.weekPct / 100));
+    return `${pageHead('套餐管理', '查看当前订阅、订阅 Key 与消费记录', `<button class="btn sm" type="button" data-view="usage">套餐用量</button>`)}
+      ${quotaBanner()}
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>Token Plan ${p.name} <span class="badge ok">生效中</span></h3><p>${p.desc} · 单次购买 30 天</p></div>
+          <div class="right"><button class="btn sm" type="button" data-action="renew">续订当前套餐</button><button class="btn sm ghost" type="button" data-view="tokenplan">立即订阅</button></div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta"><small>到期日</small><b>${state.end}</b></div>
+          <div class="meta"><small>月费</small><b>¥${p.price} <span>/ 30 天</span></b></div>
+          <div class="meta"><small>本周期实付</small><b>¥${state.paid}</b></div>
+          <div class="meta"><small>订单号</small><b>${state.orderId}</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn sm community-btn" type="button" data-action="toggle-community"><svg class="ico"><use href="#i-qr"/></svg>加入订阅会员支持群</button>
+          <button class="btn sm" type="button" data-action="invoice">开发票</button>
+          <span class="muted" style="align-self:center">订阅后不支持退费</span>
+        </div>
+        ${state.communityOpen ? communityPanel() : ''}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>订阅 Key</h3><p>Token Plan 独立 Key，与 PayGo / Token Pack 隔离；额度耗尽不会自动切换</p></div>
+          <div class="right"><button class="btn sm ghost" type="button" data-action="reset-key">重置 Key</button></div>
+        </div>
+        <div class="key-box"><span>${state.subKey}</span><button class="btn sm" type="button" data-action="copy-key">复制</button></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>本月 Credits</h3><p>${creditsShort(p.credits)} · 剩余 ${creditsShort(Math.max(0, p.credits - state.used))}</p></div>
+          <div class="right"><span class="muted">${state.end} 到期</span></div>
+        </div>
+        <div class="bar ${pct>=90?'danger':pct>=75?'warn':''}"><i data-w="${pct}"></i></div>
+        <div class="bar-meta"><span>已用 ${creditsShort(state.used)} · ${pct}%</span><span>共 ${creditsShort(p.credits)}</span></div>
+        <div class="bar-row">
+          <div><small>5 小时限额</small><b>${state.fivePct}% <em>剩余 ${creditsShort(Math.max(0, p.five * (1 - state.fivePct / 100)))}</em></b><div class="bar sm ${state.fivePct>=90?'danger':state.fivePct>=75?'warn':''}"><i data-w="${state.fivePct}"></i></div></div>
+          <div><small>本周限额</small><b>${state.weekPct}% <em>剩余 ${creditsShort(weekLeft)}</em></b><div class="bar sm ${state.weekPct>=90?'danger':state.weekPct>=75?'warn':''}"><i data-w="${state.weekPct}"></i></div></div>
+          <div><small>夜间谷时</small><b>0.8x</b><div class="muted" style="font-size:10px;margin-top:6px">00:00–08:00 · UTC+8</div></div>
+          <div><small>订阅 Key</small><b>独立</b><div class="muted" style="font-size:10px;margin-top:6px">不自动切换 PayGo</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h3>消费记录</h3><p>首购、续订与套餐切换</p></div><div class="right"><span class="muted">近 30 天</span></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>时间</th><th>项目</th><th class="num">credits</th><th class="num">金额</th><th>支付方式</th><th>订单号</th></tr></thead>
+          <tbody>${state.records.length ? state.records.map(r => `<tr><td>${r.date}</td><td>${r.item}</td><td class="num t-green">${r.credits}</td><td class="num">${r.amount}</td><td>${r.method}</td><td>${r.id}</td></tr>`).join('') : '<tr><td colspan="6" class="t-muted">暂无消费记录</td></tr>'}</tbody>
+        </table></div>
+      </div>`;
+  }
+
+  /* ============================ usage ============================ */
+  function usageView(){
+    const p = plan();
+    if (!p) {
+      return `${pageHead('套餐用量', 'Token Plan 的额度消耗与调用明细')}
+        <div class="empty"><div class="e-ico"><svg class="ico"><use href="#i-chart"/></svg></div><b>暂无套餐用量</b><p>订阅 Token Plan 后，这里会显示周限额、月度 Credits 与调用明细。</p><button class="btn primary" type="button" data-view="tokenplan">查看 Token Plan</button></div>`;
+    }
+    const pct = pctOf(state.used, p.credits);
+    return `${pageHead('套餐用量', 'Token Plan 的额度消耗与调用明细', `<button class="btn sm" type="button" data-action="export"><svg class="ico"><use href="#i-download"/></svg>导出</button>`)}
+      ${statusStrip()}
+      ${quotaBanner()}
+      <div class="quota-grid">
+        ${quotaCard('5 小时限额', state.fivePct, '滚动 5 小时窗口', creditsShort(Math.max(0, p.five * (1 - state.fivePct/100))))}
+        ${quotaCard('本周限额', state.weekPct, '滚动 7 天窗口', creditsShort(Math.max(0, p.week * (1 - state.weekPct/100))))}
+        ${quotaCard('本月 Credits', pct, state.end + ' 到期', creditsShort(Math.max(0, p.credits - state.used)))}
+        <div class="quota"><div class="top"><span>夜间谷时</span><span>00:00–08:00</span></div><b>0.8x</b><div class="reset">UTC+8 · Credits 消耗 8 折</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-head" style="margin-bottom:4px">
+            <div><h3>用量趋势</h3><p>${state.range==='24h'?'近 24 小时':state.range==='7d'?'近 7 天':'近 30 天'} · 缓存命中率 <b style="color:var(--brand-ink)">68%</b></p></div>
+            <div class="chart-tools">
+              <div class="range">${[['24h','今日'],['7d','近 7 天'],['30d','近 30 天']].map(r => `<button type="button" class="${state.range===r[0]?'on':''}" data-range="${r[0]}">${r[1]}</button>`).join('')}</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            ${chartSVG()}
+            <div class="chart-tip" id="chartTip"><b></b><strong></strong></div>
+          </div>
+          <div class="chart-legend"><span class="key"><i class="bar-key"></i>credits 消耗</span><span class="key"><i class="line-key"></i>趋势</span><span class="legend-range">${rangeLabels().join('　')}</span></div>
+        </div>
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-head" style="margin-bottom:6px"><div><h3>调用热力图</h3><p>近 7 天 · 每小时</p></div></div>
+          ${heatHTML()}
+        </div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-head"><div><h3>调用明细</h3><p>${state.range==='24h'?'近 24 小时':state.range==='7d'?'近 7 天':'近 30 天'} · 仅统计成功调用</p></div><div class="tools"><button class="btn sm" type="button" data-action="toast" data-msg="演示环境：按订阅 Key 筛选">按订阅 Key</button></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>时间</th><th>模型</th><th>来源</th><th class="num">输入</th><th class="num">输出</th><th class="num">缓存读取</th><th class="num">credits</th></tr></thead>
+          <tbody>${usageRows().map(r => `<tr><td>${r.time}</td><td>LongCat-2.6-Flash-Preview</td><td>${r.key}</td><td class="num">${fmt(r.input)}</td><td class="num">${fmt(r.output)}</td><td class="num">${fmt(r.cache)}</td><td class="num t-green">${fmt(r.credits)}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <div class="muted" style="margin-top:9px;font-size:10.5px">Credits = 输入未命中 × 40 + 缓存命中 × 1 + 输出 × 400；¥1 = 1 亿 Credits</div>
+      </div>`;
+  }
+
+  function quotaCard(label, pct, reset, remain){
+    const cls = pct >= 90 ? 'danger' : pct >= 75 ? 'warn' : '';
+    return `<div class="quota">
+      <div class="top"><span>${label}</span><span>剩余 ${remain}</span></div>
+      <b>${pct}%</b>
+      <div class="bar sm ${cls}"><i data-w="${pct}"></i></div>
+      <div class="reset">${reset}</div>
+    </div>`;
+  }
+
+  function rangeLabels(){
+    if (state.range === '24h') return ['00:00','06:00','12:00','18:00','24:00'];
+    if (state.range === '7d') return state.lang === 'en' ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : ['周一','周二','周三','周四','周五','周六','周日'];
+    return ['11-09','11-16','11-23','12-01','12-08'];
+  }
+
+  function pointLabel(i){
+    if (state.range === '24h') return String(i).padStart(2,'0') + ':00';
+    if (state.range === '7d') return (state.lang === 'en' ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : ['周一','周二','周三','周四','周五','周六','周日'])[i];
+    const d = new Date('2026-11-09T00:00:00+08:00');
+    d.setDate(d.getDate() + i);
+    return `${d.getMonth()+1}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function pointValue(v){ return creditsShort(v * 1e4) + ' credits'; }
+
+  function series(){
+    const n = state.range === '24h' ? 24 : state.range === '7d' ? 7 : 30;
+    const vals = [];
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1 || 1);
+      let v;
+      if (state.range === '24h') {
+        v = 14 + 58 * Math.exp(-Math.pow((x - .62) / .22, 2)) + 18 * Math.exp(-Math.pow((x - .3) / .2, 2)) + 4 * Math.sin(i * 1.3);
+      } else if (state.range === '7d') {
+        v = 42 + 20 * Math.sin(i * .9 + 1) + 8 * i / 7;
+      } else {
+        v = 38 + 15 * Math.sin(i * .42) + 24 * Math.exp(-Math.pow((i - 24) / 4, 2));
+      }
+      if (state.demo === 'warning') v *= 1.25;
+      if (state.demo === 'exhausted') v *= 1.55;
+      vals.push(Math.max(4, Math.min(97, v)));
+    }
+    return vals;
+  }
+
+  function chartSVG(){
+    const vals = series();
+    const win = state.range === '30d' ? 5 : 3;
+    const trend = vals.map((_, i) => {
+      const from = Math.max(0, i - win + 1);
+      const slice = vals.slice(from, i + 1);
+      return slice.reduce((a, b) => a + b, 0) / slice.length;
+    });
+    const w = 640, h = 190, pad = 14;
+    const max = Math.max.apply(null, vals.concat(trend)) * 1.12;
+    const n = vals.length;
+    const step = (w - 2 * pad) / n;
+    const yAt = v => h - pad - (v / max) * (h - 2 * pad);
+    const bars = vals.map((v, i) => {
+      const bw = step * .58;
+      const x = pad + step * (i + .5) - bw / 2;
+      const y = yAt(v);
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - pad - y).toFixed(1)}" rx="2.5" fill="#21B442" opacity=".30"/>`;
+    }).join('');
+    const pts = trend.map((v, i) => [pad + step * (i + .5), yAt(v)]);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.1" fill="#0B7A2A" stroke="#fff" stroke-width=".8"/>`).join('');
+    const hits = vals.map((v, i) => {
+      const cx = pad + step * (i + .5);
+      const y = yAt(v);
+      return `<rect x="${(pad + step * i).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${h}" fill="transparent" pointer-events="all" data-chart-hit data-left="${(cx / w * 100).toFixed(2)}" data-top="${(y / h * 100).toFixed(2)}" data-label="${pointLabel(i)}" data-value="${pointValue(v)}"></rect>`;
+    }).join('');
+    const grid = [.25, .5, .75].map(t => `<line x1="${pad}" y1="${(h - pad - (h - 2 * pad) * t).toFixed(1)}" x2="${w - pad}" y2="${(h - pad - (h - 2 * pad) * t).toFixed(1)}" stroke="#EEF3F0" stroke-width="1"/>`).join('');
+    return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+      ${grid}${bars}
+      <path d="${line}" fill="none" stroke="#0B7A2A" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>
+      ${dots}
+      ${hits}
+    </svg>`;
+  }
+
+  function heatHTML(){
+    let cells = '';
+    const mod = state.range === '7d' ? 1 : state.range === '30d' ? 2 : 0;
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 24; c++) {
+        let v = (c >= 9 && c <= 21 ? .58 : .13) * (r >= 5 ? .45 : 1) * (.4 + .6 * Math.abs(Math.sin(r * 3.1 + c * .7 + mod)));
+        if (state.demo === 'warning') v = Math.min(.9, v * 1.3);
+        if (state.demo === 'exhausted') v = Math.min(.96, v * 1.6);
+        cells += `<i style="background:rgba(33,180,66,${Math.max(.05, v).toFixed(2)})" title="${state.lang === 'en' ? `Day ${r+1}, ${c}:00` : `第 ${r+1} 天 ${c}:00`}"></i>`;
+      }
+    }
+    return `<div class="heat">${cells}</div><div class="heat-labels"><span>周一</span><span>周三</span><span>周五</span><span>周日</span></div>
+      <div class="heat-legend"><span>少</span><div class="heat-scale"><i style="background:rgba(33,180,66,.08)"></i><i style="background:rgba(33,180,66,.22)"></i><i style="background:rgba(33,180,66,.4)"></i><i style="background:rgba(33,180,66,.62)"></i><i style="background:rgba(33,180,66,.9)"></i></div><span>多</span></div>
+      <div class="heat-caption">颜色越深，使用越多</div>`;
+  }
+
+  function usageRows(){
+    const factor = state.demo === 'exhausted' ? 1.5 : state.demo === 'warning' ? 1.3 : 1;
+    let base;
+    if (state.range === '24h') {
+      base = [
+        { time:'14:32', key:'sk-tp-••8f2a', input:18240, cache:11900, output:2140 },
+        { time:'14:28', key:'sk-tp-••8f2a', input:9120, cache:6400, output:1020 },
+        { time:'14:21', key:'sk-tp-••8f2a', input:3480, cache:0, output:640 },
+        { time:'14:05', key:'sk-tp-••8f2a', input:24800, cache:18200, output:3260 },
+        { time:'13:52', key:'sk-tp-••8f2a', input:12400, cache:7800, output:1580 },
+        { time:'13:40', key:'sk-tp-••8f2a', input:5600, cache:2100, output:860 }
+      ];
+    } else if (state.range === '7d') {
+      base = [
+        { time:ago(0) + ' 14:32', key:'sk-tp-••8f2a', input:18240, cache:11900, output:2140 },
+        { time:ago(1) + ' 18:10', key:'sk-tp-••8f2a', input:32600, cache:24100, output:4120 },
+        { time:ago(2) + ' 11:05', key:'sk-tp-••8f2a', input:12400, cache:8600, output:1680 },
+        { time:ago(3) + ' 16:48', key:'sk-tp-••8f2a', input:24800, cache:18200, output:3260 },
+        { time:ago(4) + ' 09:32', key:'sk-tp-••8f2a', input:5600, cache:2100, output:860 },
+        { time:ago(5) + ' 20:15', key:'sk-tp-••8f2a', input:3480, cache:0, output:640 }
+      ];
+    } else {
+      base = [
+        { time:ago(0) + ' 14:32', key:'sk-tp-••8f2a', input:18240, cache:11900, output:2140 },
+        { time:ago(1) + ' 18:10', key:'sk-tp-••8f2a', input:32600, cache:24100, output:4120 },
+        { time:ago(3) + ' 16:48', key:'sk-tp-••8f2a', input:24800, cache:18200, output:3260 },
+        { time:ago(5) + ' 20:15', key:'sk-tp-••8f2a', input:3480, cache:0, output:640 },
+        { time:ago(8) + ' 10:02', key:'sk-tp-••8f2a', input:41200, cache:31800, output:5980 },
+        { time:ago(12) + ' 15:26', key:'sk-tp-••8f2a', input:12400, cache:8600, output:1680 },
+        { time:ago(17) + ' 11:40', key:'sk-tp-••8f2a', input:56800, cache:44100, output:7200 },
+        { time:ago(22) + ' 09:18', key:'sk-tp-••8f2a', input:9200, cache:5400, output:1120 }
+      ];
+    }
+    return base.map(r => {
+      const input = Math.round(r.input * factor);
+      const output = Math.round(r.output * factor);
+      const cache = Math.min(input, Math.round(r.cache * factor));
+      return { time:r.time, key:r.key, input, output, cache, credits:(input - cache) * 40 + cache * 1 + output * 400 };
+    });
+  }
+
+  /* ============================ overlays ============================ */
+  function checkoutPrice(o){
+    const p = planById(o.planId);
+    if (!p) return 0;
+    if (o.mode === 'new') return p.first;
+    return Math.max(0, round2(p.price - planCredit(plan())));
+  }
+
+  function renderOverlay(){
+    const root = $('#overlayRoot');
+    const o = state.overlay;
+    if (!o) {
+      root.innerHTML = '';
+      document.body.classList.remove('locked');
+      return;
+    }
+    document.body.classList.add('locked');
+    if (o.type === 'checkout') { root.innerHTML = checkoutOverlay(o); applyLanguage(); return; }
+    if (o.type === 'login') { root.innerHTML = loginModal(o); applyLanguage(); return; }
+    if (o.type === 'verify') { root.innerHTML = verifyModal(o); applyLanguage(); return; }
+    if (o.type === 'loss') { root.innerHTML = lossModal(o); applyLanguage(); return; }
+    root.innerHTML = '';
+    applyLanguage();
+  }
+
+  function checkoutOverlay(o){
+    const p = planById(o.planId);
+    const cur = plan();
+    const price = o.price != null ? o.price : checkoutPrice(o);
+    let title = '订阅 Token Plan';
+    if (o.mode === 'renew') title = '续订 Token Plan';
+    else if (o.mode === 'switch') title = (cur && p.price > cur.price) ? '升级 Token Plan' : '切换 Token Plan';
+    if (o.step === 'success') title = '支付成功';
+    let body = '';
+    if (o.step === 'paying') {
+      body = `<div class="paying"><div class="spinner"></div><b>正在确认支付…</b><p>请稍候，成功后额度会自动到账</p></div>`;
+    } else if (o.step === 'success') {
+      body = checkoutSuccess(o, p, price);
+    } else {
+      body = checkoutForm(o, p, price);
+    }
+    const foot = o.step === 'form' ? checkoutFoot(o, price) : '';
+    return `<div class="overlay">
+      <div class="scrim" data-action="close-overlay"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="${title}">
+        <div class="drawer-head"><b>${title}</b><button class="x" type="button" data-action="close-overlay" aria-label="关闭"><svg class="ico"><use href="#i-close"/></svg></button></div>
+        <div class="drawer-body">${body}</div>
+        ${foot}
+      </aside>
+    </div>`;
+  }
+
+  function checkoutForm(o, p, price){
+    const cur = plan();
+    const credit = o.credit != null ? o.credit : (o.mode === 'new' ? 0 : planCredit(cur));
+    const days = o.daysLeft != null ? o.daysLeft : daysLeft();
+    const upgrade = cur ? p.price > cur.price : false;
+    const modeLabel = o.mode === 'new'
+      ? '首购 88 折 · 单次购买 30 天'
+      : o.mode === 'switch'
+        ? (upgrade ? '升级 · 剩余价值抵扣' : '切换 · 剩余价值抵扣')
+        : '续订 30 天 · 剩余价值抵扣';
+    const badge = o.mode === 'new' ? '首购' : o.mode === 'switch' ? (upgrade ? '升级' : '切换') : '续订';
+    const switchRow = o.mode !== 'new' && cur ? `<div class="plan-switch">
+        <span>${cur.name}<em>月度</em></span>
+        <svg class="ico"><use href="#i-arrow"/></svg>
+        <span>${p.name}<em>${o.mode === 'renew' ? '续订' : '月度'}</em></span>
+      </div>` : '';
+    return `<div class="order-plan">
+        <div><b>Token Plan ${p.name}</b><small>${modeLabel}</small></div>
+        <span class="badge ok">${badge}</span>
+      </div>
+      ${switchRow}
+      <div class="order-box">
+        <div class="order-row"><span>Credits</span><b>${creditsShort(p.credits)}</b></div>
+        <div class="order-row"><span>有效期</span><b>30 天 · 新周期</b></div>
+        <div class="order-row"><span>生效时间</span><b>支付成功后立即生效</b></div>
+        <div class="order-row"><span>订阅 Key</span><b>独立 Key · 不自动切换</b></div>
+        ${o.mode === 'new' ? `<div class="order-row"><span>首购价</span><b>¥${p.first} <span style="font-size:10px;color:#8B9891;text-decoration:line-through">¥${p.price}</span></b></div>` : `
+        <div class="order-row"><span>目标套餐金额</span><b>¥${p.price} / 30 天</b></div>
+        <div class="order-row"><span>当前套餐剩余价值</span><b style="color:var(--brand-ink)">-¥${credit}</b></div>
+        <div class="order-row" style="border-top:1px solid var(--softline);margin-top:4px;padding-top:8px"><span>应付差额</span><b>${money2(price)}</b></div>
+        <div class="muted" style="font-size:10.5px;line-height:1.6;padding-top:2px">剩余 ${days} 天 / 30 天 · ${cur.name} 月费 ¥${cur.price} · 目标差额 ${money2(price)}</div>
+        ${price <= 0 ? `<div class="loss-note"><b>剩余价值不退还</b><span>本次切换将损失 ${money2(round2(credit - p.price))} 剩余价值，差额按 ¥0 计。</span></div>` : ''}`}
+      </div>
+      <div class="pay-methods">
+        <button type="button" class="pay-method ${o.method==='alipay'?'on':''}" data-action="pay-method" data-method="alipay"><span class="dot"></span>支付宝</button>
+        <button type="button" class="pay-method ${o.method==='wechat'?'on':''}" data-action="pay-method" data-method="wechat"><span class="dot"></span>微信支付</button>
+      </div>
+      <button type="button" class="agree" data-action="toggle-agree">
+        <span class="check ${o.agreed?'on':''}"></span>
+        <span>已阅读并同意《Token Plan 服务协议》，知悉单次购买 30 天、订阅后不支持退费。</span>
+      </button>
+      <div class="perks">
+        <div><svg class="ico"><use href="#i-check"/></svg>剩余价值按剩余天数折算抵扣</div>
+        <div><svg class="ico"><use href="#i-check"/></svg>支付后新周期 30 天立即生效</div>
+        <div><svg class="ico"><use href="#i-check"/></svg>订阅后不支持退费</div>
+      </div>`;
+  }
+
+  function checkoutFoot(o, price){
+    const totalLabel = o.mode === 'new' ? '应付金额' : '应付差额';
+    const label = o.mode === 'renew' ? `确认续订 ${money2(price)}` : o.mode === 'switch' ? `确认支付差额 ${money2(price)}` : `确认支付 ${money2(price)}`;
+    return `<div class="drawer-foot">
+      <div class="total"><span>${totalLabel}</span><b>${money2(price)}</b></div>
+      <button class="btn primary block" type="button" data-action="pay" ${!o.agreed?'disabled':''}>${label}</button>
+      <div class="drawer-note">${o.mode === 'new' ? '单次购买 30 天 · 首购 88 折' : '剩余价值按剩余天数折算 · 新周期 30 天'}</div>
+    </div>`;
+  }
+
+  function checkoutSuccess(o, p, price){
+    const title = o.mode === 'switch' ? `${o.upgrade ? '已升级至' : '已切换至'} ${p.name}` : o.mode === 'renew' ? `续订成功，${creditsShort(p.credits)} credits 已到账` : `订阅成功，${creditsShort(p.credits)} credits 已到账`;
+    const sub = o.mode === 'new' ? `有效期至 ${state.end}，到期后需手动续订` : `新周期至 ${state.end}，到期后需手动续订`;
+    return `<div class="success">
+      <div class="tick"><svg class="ico"><use href="#i-check"/></svg></div>
+      <b>${title}</b>
+      <p>${sub}</p>
+      <div class="order-box" style="text-align:left">
+        <div class="order-row"><span>订单号</span><b>${o.orderId || state.orderId}</b></div>
+        <div class="order-row"><span>支付方式</span><b>${methodText(o.method)}</b></div>
+        ${o.mode !== 'new' && o.credit ? `<div class="order-row"><span>已抵扣剩余价值</span><b style="color:var(--brand-ink)">-¥${o.credit}</b></div>` : ''}
+        <div class="order-row"><span>实付</span><b>${money2(price)}</b></div>
+      </div>
+      <div class="success-actions">
+        <button class="btn" type="button" data-action="success-sub">查看套餐</button>
+        <button class="btn primary" type="button" data-action="close-overlay">继续使用</button>
+      </div>
+    </div>`;
+  }
+
+  function lossModal(o){
+    const cur = planById(state.planId);
+    const p = planById(o.planId);
+    return `<div class="modal-wrap">
+      <div class="scrim" data-action="close-overlay"></div>
+      <div class="modal loss-modal" role="dialog" aria-modal="true">
+        <button class="x" type="button" data-action="close-overlay" aria-label="关闭"><svg class="ico"><use href="#i-close"/></svg></button>
+        <div class="loss-ico"><svg class="ico"><use href="#i-info"/></svg></div>
+        <h3>更改套餐会造成价值损失</h3>
+        <p>更改套餐会造成 <b>${money2(o.loss)}</b> 价值损失，确认更改吗？</p>
+        <div class="loss-box">
+          <div><span>当前套餐剩余价值</span><b>${money2(o.credit)}</b></div>
+          <div><span>目标套餐月费</span><b>¥${p.price}</b></div>
+          <div><span>差额</span><b>¥0.00</b></div>
+        </div>
+        <div class="loss-note"><b>剩余价值不退还</b><span>确认后按目标套餐新周期生效。</span></div>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-action="close-overlay">取消</button>
+          <button class="btn danger" type="button" data-action="loss-confirm">确认更改</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function loginModal(o){
+    return `<div class="modal-wrap">
+      <div class="scrim" data-action="close-overlay"></div>
+      <div class="modal" role="dialog" aria-modal="true">
+        <button class="x" type="button" data-action="close-overlay" aria-label="关闭"><svg class="ico"><use href="#i-close"/></svg></button>
+        <h3>登录 LongCat 开放平台</h3>
+        <p>登录后即可订阅 Token Plan、管理额度与发票。</p>
+        <div class="field"><label>手机号</label><input value="138 0000 8888" readonly></div>
+        <button class="btn primary block" type="button" data-action="do-login">登录 / 注册</button>
+        <div class="small">演示环境：点击即登录，不会发送验证码。</div>
+      </div>
+    </div>`;
+  }
+
+  function verifyModal(o){
+    return `<div class="modal-wrap">
+      <div class="scrim" data-action="close-overlay"></div>
+      <div class="modal" role="dialog" aria-modal="true">
+        <button class="x" type="button" data-action="close-overlay" aria-label="关闭"><svg class="ico"><use href="#i-close"/></svg></button>
+        <h3>完成实名认证</h3>
+        <p>购买 Token Plan 前需完成实名认证。演示环境可直接模拟通过。</p>
+        <ul class="modal-list">
+          <li>个人认证：真实姓名 + 证件号码</li>
+          <li>企业认证：企业信息 + 法人核验或对公打款</li>
+          <li>认证后即可购买套餐、开具发票</li>
+        </ul>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-action="close-overlay">稍后再说</button>
+          <button class="btn primary" type="button" data-action="do-verify">模拟完成认证</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ============================ actions ============================ */
+  function go(view){
+    state.mobileOpen = false;
+    state.accountOpen = false;
+    state.demoOpen = false;
+    document.body.classList.remove('locked');
+    if ((view === 'subscription' || view === 'usage' || view === 'apiusage') && !state.loggedIn) {
+      state.overlay = { type:'login', pendingView:view };
+      render();
+      return;
+    }
+    if (view !== 'subscription') state.communityOpen = false;
+    state.view = view;
+    if (view === 'tokenplan') state.costOpen = true;
+    if (view === 'overview' && !['tokenplan','packs','payg'].includes(state.tab)) state.tab = 'tokenplan';
+    render();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+
+  function openCheckout(planId, forceMode){
+    if (!state.loggedIn) {
+      state.overlay = { type:'login', pendingPlan:planId };
+      renderOverlay();
+      return;
+    }
+    if (!state.verified) {
+      state.overlay = { type:'verify', pendingPlan:planId };
+      renderOverlay();
+      return;
+    }
+    const p = planById(planId);
+    const cur = plan();
+    const mode = cur && cur.id === planId ? 'renew' : cur ? 'switch' : 'new';
+    const credit = mode === 'new' ? 0 : planCredit(cur);
+    const target = mode === 'new' ? p.first : p.price;
+    if (mode === 'switch' && cur && credit > p.price && forceMode !== 'confirmed') {
+      state.overlay = { type:'loss', planId, credit, target:p.price, loss:round2(credit - p.price) };
+      renderOverlay();
+      return;
+    }
+    const o = {
+      type:'checkout', planId, mode,
+      agreed:false, method:'alipay', step:'form', paying:false,
+      daysLeft:daysLeft(), credit, target, upgrade:cur ? p.price > cur.price : false,
+      price: mode === 'new' ? p.first : Math.max(0, round2(p.price - credit))
+    };
+    state.overlay = o;
+    renderOverlay();
+  }
+
+  function pay(){
+    const o = state.overlay;
+    if (!o || o.type !== 'checkout' || o.paying) return;
+    if (!o.agreed) { toast('请先勾选并同意服务协议'); return; }
+    o.paying = true;
+    o.step = 'paying';
+    renderOverlay();
+    setTimeout(() => {
+      if (!state.overlay || state.overlay !== o) return;
+      applyCheckout(o);
+    }, 950);
+  }
+
+  function applyCheckout(o){
+    const p = planById(o.planId);
+    const old = plan();
+    const price = o.price != null ? o.price : checkoutPrice(o);
+    const date = '2026-12-08 16:24';
+    const end = addDays(DEMO_NOW, 30);
+    const orderId = '2026' + String(Math.floor(100000 + Math.random() * 900000));
+    state.orderId = orderId;
+    if (!state.subKey || state.subKey === '—') {
+      state.subKey = 'sk-tp-••••••••' + Math.random().toString(36).slice(2, 6);
+    }
+    o.orderId = orderId;
+    state.planId = p.id;
+    state.planSlide = Math.max(0, PLANS.findIndex(x => x.id === p.id));
+    state.paid = price;
+    state.used = 0;
+    state.fivePct = 0;
+    state.weekPct = 0;
+    state.end = end;
+    state.refresh = end;
+    if (o.mode === 'renew') {
+      state.records.unshift({
+        date, item:`Token Plan ${p.name} · 续订差额`,
+        credits:'+' + creditsShort(p.credits),
+        amount:money2(price), method:methodText(o.method), id:orderId
+      });
+    } else if (o.mode === 'switch') {
+      state.records.unshift({
+        date, item:`Token Plan ${old.name} → ${p.name} · 差额`,
+        credits:'+' + creditsShort(p.credits),
+        amount:money2(price), method:methodText(o.method), id:orderId
+      });
+    } else {
+      state.records.unshift({
+        date, item:`Token Plan ${p.name} · 首购 88 折`,
+        credits:'+' + creditsShort(p.credits),
+        amount:money2(price), method:methodText(o.method), id:orderId
+      });
+    }
+    state.demo = 'custom';
+    o.paying = false;
+    o.step = 'success';
+    render();
+  }
+
+  /* ============================ demo ============================ */
+  function setDemo(key){
+    state.demo = key;
+    state.demoOpen = false;
+    state.overlay = null;
+    state.accountOpen = false;
+    state.mobileOpen = false;
+    state.view = 'overview';
+    state.tab = 'tokenplan';
+    state.range = '24h';
+    state.costOpen = true;
+    state.communityOpen = false;
+    if (key === 'guest') {
+      state.loggedIn = false; state.verified = false;
+      state.planId = null; state.used = 0; state.fivePct = 0; state.weekPct = 0; state.paid = 0;
+      state.records = []; state.subKey = '—';
+    } else if (key === 'unverified') {
+      state.loggedIn = true; state.verified = false;
+      state.planId = null; state.used = 0; state.fivePct = 0; state.weekPct = 0; state.paid = 0;
+      state.records = []; state.subKey = '—';
+    } else if (key === 'free') {
+      state.loggedIn = true; state.verified = true;
+      state.planId = null; state.used = 0; state.fivePct = 0; state.weekPct = 0; state.paid = 0;
+      state.records = []; state.subKey = '—';
+    } else if (key === 'pro' || key === 'warning' || key === 'exhausted') {
+      state.loggedIn = true; state.verified = true;
+      state.planId = 'pro';
+      state.paid = 69;
+      state.end = '2026-12-27';
+      state.refresh = '2026-12-27';
+      state.orderId = '202611270001';
+      state.subKey = 'sk-tp-••••••••••••8f2a';
+      state.records = initialRecords();
+      if (key === 'pro') { state.used = 28.5 * YI; state.fivePct = 42; state.weekPct = 31; }
+      else if (key === 'warning') { state.used = 84.6 * YI; state.fivePct = 88; state.weekPct = 88; }
+      else { state.used = 92 * YI; state.fivePct = 100; state.weekPct = 100; }
+    }
+    state.planSlide = state.planId ? Math.max(0, PLANS.findIndex(p => p.id === state.planId)) : 0;
+    render();
+    window.scrollTo(0, 0);
+    const labels = { pro:'已订阅 · Pro', warning:'额度告急', exhausted:'额度用尽', free:'无订阅', unverified:'未实名', guest:'未登录' };
+    toast('已切换到「' + (labels[key] || key) + '」');
+  }
+
+  /* ============================ render ============================ */
+  function render(){
+    $('#navList').innerHTML = navHTML();
+    const viewMap = { tokenplan: tokenPlanView, subscription: subscriptionView, usage: usageView, apiusage: apiUsageView, overview: overviewView };
+    $('#main').innerHTML = (viewMap[state.view] || overviewView)();
+    $('#sidebar').classList.toggle('open', state.mobileOpen);
+    $('#sidebarScrim').classList.toggle('open', state.mobileOpen);
+    renderAccount();
+    renderDemo();
+    renderOverlay();
+    applyLanguage();
+    requestAnimationFrame(() => {
+      $$('#main .bar i, #overlayRoot .bar i').forEach(el => { el.style.width = el.dataset.w + '%'; });
+      $$('#main .ring').forEach(el => el.style.setProperty('--p', el.dataset.p || 0));
+    });
+  }
+
+  function renderAccount(){
+    const el = $('#accountPopover');
+    if (!state.accountOpen) { el.innerHTML = ''; applyLanguage(); return; }
+    const p = plan();
+    if (!state.loggedIn) {
+      el.innerHTML = `<div class="popover">
+        <div class="pop-head"><span class="avatar"></span><div><b>未登录</b><span>登录后体验订阅</span></div></div>
+        <button type="button" data-action="login"><svg class="ico"><use href="#i-user"/></svg>登录 / 注册</button>
+        <button type="button" data-action="reset"><svg class="ico"><use href="#i-refresh"/></svg>重置演示</button>
+      </div>`;
+      applyLanguage();
+      return;
+    }
+    el.innerHTML = `<div class="popover">
+      <div class="pop-head"><span class="avatar"></span><div><b>啦啦啦23187</b><span>${p ? 'Token Plan ' + p.name : 'LongCat 开发者'}</span></div></div>
+      <button type="button" data-view="subscription"><svg class="ico"><use href="#i-wallet"/></svg>套餐管理</button>
+      <button type="button" data-action="invoice"><svg class="ico"><use href="#i-doc"/></svg>发票与账单</button>
+      <hr>
+      <button type="button" data-action="logout"><svg class="ico"><use href="#i-lock"/></svg>退出登录</button>
+      <button type="button" data-action="reset"><svg class="ico"><use href="#i-refresh"/></svg>重置演示</button>
+    </div>`;
+  }
+
+  function renderDemo(){
+    const p = plan();
+    $('#demoSub').textContent = !state.loggedIn ? '当前：未登录' : p ? `当前：${p.name} · ${creditsShort(p.credits)}` : '当前：无订阅';
+    $$('#demoPanel [data-demo]').forEach(b => b.classList.toggle('on', b.dataset.demo === state.demo));
+    $('#demoPanel').hidden = !state.demoOpen;
+    applyLanguage();
+  }
+
+  /* ============================ events ============================ */
+  document.addEventListener('click', function(e){
+    const demoBtn = e.target.closest('[data-demo]');
+    if (demoBtn) { setDemo(demoBtn.dataset.demo); return; }
+
+    const rangeBtn = e.target.closest('[data-range]');
+    if (rangeBtn) { state.range = rangeBtn.dataset.range; render(); return; }
+
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) {
+      state.tab = tabBtn.dataset.tab;
+      if (state.tab === 'tokenplan') state.planSlide = state.planId ? Math.max(0, PLANS.findIndex(p => p.id === state.planId)) : 0;
+      render();
+      return;
+    }
+
+    const viewBtn = e.target.closest('[data-view]');
+    if (viewBtn) { go(viewBtn.dataset.view); return; }
+
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const action = el.dataset.action;
+
+    switch (action) {
+      case 'toast': toast(el.dataset.msg || '演示环境'); break;
+      case 'lang-zh': state.lang = 'zh'; render(); break;
+      case 'lang-en': state.lang = 'en'; render(); break;
+      case 'close-hint': state.hint = false; render(); break;
+      case 'toggle-demo': state.demoOpen = !state.demoOpen; renderDemo(); break;
+      case 'toggle-cost': state.costOpen = !state.costOpen; render(); break;
+      case 'toggle-mobile': state.mobileOpen = !state.mobileOpen; $('#sidebar').classList.toggle('open', state.mobileOpen); $('#sidebarScrim').classList.toggle('open', state.mobileOpen); break;
+      case 'close-mobile': state.mobileOpen = false; $('#sidebar').classList.remove('open'); $('#sidebarScrim').classList.remove('open'); break;
+      case 'account': state.accountOpen = !state.accountOpen; renderAccount(); break;
+      case 'login': state.accountOpen = false; state.overlay = { type:'login' }; render(); break;
+      case 'logout': setDemo('guest'); break;
+      case 'reset': setDemo('pro'); break;
+      case 'close-overlay': if (state.overlay && state.overlay.paying) return; state.overlay = null; render(); break;
+      case 'verify': state.overlay = { type:'verify' }; renderOverlay(); break;
+      case 'buy': openCheckout(el.dataset.plan); break;
+      case 'renew':
+        if (!plan()) { toast('请先订阅套餐'); break; }
+        openCheckout(state.planId, 'renew');
+        break;
+      case 'reset-key':
+        if (!plan()) { toast('请先订阅套餐'); break; }
+        state.subKey = 'sk-tp-••••••••' + Math.random().toString(36).slice(2, 6);
+        toast('订阅 Key 已重置，旧 Key 立即失效');
+        render();
+        break;
+      case 'plan-prev': state.planSlide = (state.planSlide - 1 + PLANS.length) % PLANS.length; render(); break;
+      case 'plan-next': state.planSlide = (state.planSlide + 1) % PLANS.length; render(); break;
+      case 'plan-dot': state.planSlide = Number(el.dataset.i); render(); break;
+      case 'toggle-community': state.communityOpen = !state.communityOpen; render(); break;
+      case 'invoice': toast('演示环境：发票申请已记录'); break;
+      case 'copy-key': toast('已复制订阅 Key（演示）'); break;
+      case 'export': toast('演示环境：已生成套餐用量 CSV'); break;
+      case 'calc': state.calcLoad = el.dataset.load; render(); break;
+      case 'pay': pay(); break;
+      case 'toggle-agree': state.overlay.agreed = !state.overlay.agreed; renderOverlay(); break;
+      case 'pay-method': state.overlay.method = el.dataset.method; renderOverlay(); break;
+      case 'success-sub': state.overlay = null; state.view = 'subscription'; render(); window.scrollTo({top:0,behavior:'smooth'}); break;
+      case 'do-login': {
+        state.loggedIn = true;
+        const o = state.overlay;
+        if (o && o.pendingPlan) {
+          state.overlay = { type:'verify', pendingPlan:o.pendingPlan };
+          render();
+        } else if (o && o.pendingView) {
+          state.overlay = null; state.view = o.pendingView; state.costOpen = true;
+          toast('已登录，欢迎回来');
+          render();
+        } else {
+          state.overlay = null;
+          toast('已登录，欢迎回来');
+          render();
+        }
+        break;
+      }
+      case 'loss-confirm': {
+        const o = state.overlay;
+        if (!o || o.type !== 'loss') break;
+        const planId = o.planId;
+        state.overlay = null;
+        openCheckout(planId, 'confirmed');
+        break;
+      }
+      case 'do-verify': {
+        state.verified = true;
+        const o = state.overlay;
+        state.overlay = null;
+        if (o && o.pendingPlan) { openCheckout(o.pendingPlan); }
+        else { toast('实名认证完成'); render(); }
+        break;
+      }
+      case 'success-sub-close': state.overlay = null; render(); break;
+      default: break;
+    }
+  });
+
+  document.addEventListener('click', function(e){
+    if (state.accountOpen && !e.target.closest('.avatar-wrap')) {
+      state.accountOpen = false;
+      renderAccount();
+    }
+    if (state.demoOpen && !e.target.closest('.demo')) {
+      state.demoOpen = false;
+      renderDemo();
+    }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if (state.overlay && !state.overlay.paying) { state.overlay = null; render(); }
+    else if (state.accountOpen) { state.accountOpen = false; renderAccount(); }
+  });
+
+  document.addEventListener('mouseover', function(e){
+    const hit = e.target.closest && e.target.closest('[data-chart-hit]');
+    if (!hit) return;
+    const tip = document.getElementById('chartTip');
+    if (!tip) return;
+    tip.querySelector('b').textContent = hit.dataset.label;
+    tip.querySelector('strong').textContent = hit.dataset.value;
+    tip.style.left = Math.max(8, Math.min(92, Number(hit.dataset.left))) + '%';
+    tip.style.top = Math.max(6, Math.min(92, Number(hit.dataset.top))) + '%';
+    tip.classList.add('show');
+  });
+  document.addEventListener('mouseout', function(e){
+    const hit = e.target.closest && e.target.closest('[data-chart-hit]');
+    if (!hit) return;
+    const tip = document.getElementById('chartTip');
+    if (tip) tip.classList.remove('show');
+  });
+
+  let pcStartX = null;
+  document.addEventListener('touchstart', function(e){
+    if (!e.target.closest || !e.target.closest('.pc-viewport')) return;
+    pcStartX = e.touches[0].clientX;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (pcStartX == null) return;
+    const dx = e.changedTouches[0].clientX - pcStartX;
+    pcStartX = null;
+    if (Math.abs(dx) < 40) return;
+    state.planSlide = (state.planSlide + (dx < 0 ? 1 : -1) + PLANS.length) % PLANS.length;
+    render();
+  }, {passive:true});
+
+  /* ============================ init ============================ */
+  render();
+})();
+</script>
+</body>
+</html>
